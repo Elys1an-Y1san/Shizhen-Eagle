@@ -29,19 +29,19 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 **任务中心** 显示最近 40 条记录。整组采集遇到失效图片时可先保存其他图片，稍后回到原作补采。切换素材库后，请先点右上角重新检测。
 
-**[1.4.3](#changelog)**　B 站采集按钮移到标题旁，全屏时隐藏。X 新增「检测视频」，可以先确认页面是否提供 MP4 链接。
+**[1.4.4](#changelog)**　修复 B 站顶部导航消失和深色模式下采集按钮难以辨认的问题。更新后请刷新已打开的 B 站页面。
 
 <br clear="all">
 
 <a id="install"></a>
 ## 安装教程
 
-**已经装了 1.4.1 或 1.4.2？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
+**已经装了 1.4.1 至 1.4.3？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
 
-1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.3.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
+1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.4.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
 2. **打开扩展管理页**　按下表复制对应地址，粘贴到浏览器地址栏并回车。
 3. **加载目录**　打开「开发者模式」或「开发人员模式」，点「加载已解压的扩展程序」或「加载解压缩的扩展」。选择 **浏览器扩展** 这一层，里面直接能看到 `manifest.json`。不要选 ZIP 或外层的 Shizhen-Eagle 文件夹。
-4. **确认启用**　看到拾帧 1.4.3 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
+4. **确认启用**　看到拾帧 1.4.4 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
 
 | 浏览器 | 粘贴到地址栏 |
 | --- | --- |
@@ -139,6 +139,18 @@ No additional software is needed. Upgrades from 1.4.0 or earlier require one man
 
 <a id="changelog"></a>
 ## 更新日志 · Changelog
+
+### 1.4.4 · B 站顶部导航与深色模式
+
+- **顶部导航**　修复部分视频页加载时首页入口、搜索框和头像区域消失的问题。拾帧会等页面初始化完成后再添加采集控件，并跳过导航栏里的图片和视频。
+- **深色模式**　标题旁的按钮按页面背景切换明暗配色。默认、悬停、键盘聚焦、采集中、成功和失败状态都使用独立的文字与背景色。
+- **更新后**　刷新之前打开的 B 站页面一次。采集按钮仍在标题旁，网页全屏和原生全屏时隐藏。
+
+### 1.4.4 · Bilibili navigation and dark mode
+
+- **Navigation** — Fixed an issue that could leave the top bar empty on video pages. Shizhen waits for page initialization before inserting controls and skips media in the navigation bar.
+- **Dark mode** — Title controls follow the page background. Normal, hover, keyboard focus, progress, success and error states now have explicit text and background colors.
+- **After updating** — Refresh existing Bilibili tabs once. The controls remain beside the title and hide in both web and native fullscreen.
 
 ### 1.4.3 · B 站标题栏与 X 视频采集
 

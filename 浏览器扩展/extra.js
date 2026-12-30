@@ -5,6 +5,8 @@
   const selector = pin ? 'img[src*="pinimg.com"],video' : 'img[src*="hdslb.com"],video'
   const mounted = new Map()
   const playerSelector = '#bilibili-player,.bpx-player-container,.bpx-player-video-wrap,#bofqi'
+  const navigation =
+    '#biliMainHeader,.bili-header,.bili-header__bar,.mini-header,header,nav,[role="navigation"],[role="banner"]'
   const screenMode = matchMedia('(display-mode: fullscreen)')
   function fullscreen() {
     return !!(
@@ -45,18 +47,29 @@
  .tip:not(:empty){color:white;background:#161b1cee;max-width:205px;border-radius:8px;padding:7px;margin-top:5px;font:12px/1.55 system-ui}
  @media(hover:hover){:host([data-quiet]) .bar:not(:focus-within){opacity:0;pointer-events:none}:host([data-quiet]) button{pointer-events:none}button:hover{background:#ac4422}}
  :host([data-title]){position:static!important;display:inline-flex!important;flex:0 0 auto!important;vertical-align:middle!important;align-self:center!important;margin:0 0 0 10px!important;width:max-content!important;max-width:none!important;z-index:auto!important}
- :host([data-title]) .bar{flex-wrap:nowrap;gap:1px;padding:2px;border-radius:8px;background:#8085901a}
- :host([data-title]) button{background:transparent;box-shadow:none;border:0;border-radius:6px;min-height:23px;padding:0 8px;white-space:nowrap;color:inherit;font:500 12px/1.3 system-ui}
- :host([data-title]) button:hover,:host([data-title]) button:focus-visible{background:#00aeec22;color:#0088bd}
- :host([data-title]) button[data-state=done]{color:#087c56;background:#28c08920}
- :host([data-title]) button[data-state=fail]{color:#b52f21;background:#ff927427}
- :host([data-title]) button[data-state=busy]{color:#a54b1a;background:#ee99552e}
+ :host([data-title]) .bar{
+   --surface:#eff1f4;--ink:#282e37;--edge:#d8dde4;--focus:#006491;--hover:#d5ecfa;
+   --success:#07593e;--success-bg:#d7f5e6;--error:#8d241c;--error-bg:#ffe3df;--busy:#783807;--busy-bg:#ffebd3;
+   flex-wrap:nowrap;gap:1px;padding:2px;border-radius:8px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--edge)
+ }
+ :host([data-title][data-dark]) .bar{
+   --surface:#282e37;--ink:#f3f6fb;--edge:#505c6c;--focus:#a1e3ff;--hover:#154560;
+   --success:#92efc8;--success-bg:#163e32;--error:#ffb5ac;--error-bg:#522523;--busy:#ffd59a;--busy-bg:#48321e
+ }
+ :host([data-title]) button{background:var(--surface);transition-property:transform;box-shadow:none;border:0;border-radius:6px;min-height:23px;padding:0 8px;white-space:nowrap;color:var(--ink);font:550 12px/1.3 system-ui}
+ :host([data-title]) button:hover,:host([data-title]) button:focus-visible{background:var(--hover);color:var(--focus)}
+ :host([data-title]) button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+ :host([data-title]) button[data-state=done]{color:var(--success);background:var(--success-bg)}
+ :host([data-title]) button[data-state=fail]{color:var(--error);background:var(--error-bg)}
+ :host([data-title]) button[data-state=busy]{color:var(--busy);background:var(--busy-bg)}
+ :host([data-title]) button[data-state=busy]::after{opacity:.35}
  :host([data-title]) .tip{position:fixed;inset:auto;border:none;margin:0;max-width:min(264px,84vw);pointer-events:none}
  :host([data-screen-hidden]){display:none!important}
  @media(max-width:650px){:host([data-title]){margin-left:5px!important}:host([data-title]) button{padding:0 4px}}
  @media(prefers-reduced-motion:no-preference){.bar{transition:opacity 150ms ease}}
  `)
   function identify(el) {
+    if (!pin && el.closest(navigation)) return null
     const card = el.closest(
       pin
         ? '[data-test-id="pin"],[data-grid-item]'
@@ -78,9 +91,11 @@
       if (detail && document.querySelector(playerSelector) && !el.closest(playerSelector)) return null
       title =
         card?.querySelector('.bili-video-card__info--tit,h3,.title,.bili-dyn-title__text') ||
-        (!card && document.querySelector('#viewbox_report h1,.video-info-title h1,h1.video-title,h1'))
+        (!card &&
+          (document.querySelector('#viewbox_report h1,.video-info-title h1,h1.video-title') ||
+            Array.from(document.querySelectorAll('h1')).find((h) => !h.closest(navigation))))
       // There is no overlay fallback while the SPA is replacing its heading.
-      if (!title || title.closest(playerSelector)) return null
+      if (!title || title.closest(playerSelector) || title.closest(navigation)) return null
     }
     const root = title?.parentElement || el.closest('picture')?.parentElement || el.parentElement
     if (!root || (!title && root === document.body) || /^(IMG|VIDEO|AUDIO|INPUT)$/.test(root.tagName))
@@ -96,6 +111,38 @@
     )
       return null
     return { root, post, card, img, video, title }
+  }
+  // Site themes can differ from the OS. Prefer the painted title surface.
+  function followTheme(root, host) {
+    const scheme = matchMedia('(prefers-color-scheme: dark)')
+    function dark() {
+      for (let el = root; el; el = el.parentElement) {
+        const color = getComputedStyle(el).backgroundColor.match(/^rgb\((\d+), (\d+), (\d+)\)$/)
+        if (color) return color[1] * 0.213 + color[2] * 0.715 + color[3] * 0.072 < 140
+      }
+      return scheme.matches
+    }
+    const update = () => host.toggleAttribute('data-dark', dark())
+    const observer = new MutationObserver(update)
+    for (let el = root; el; el = el.parentElement) {
+      observer.observe(el, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme', 'data-darkreader-scheme'],
+      })
+    }
+    // Theme extensions sometimes inject a stylesheet instead of toggling a class.
+    if (document.head) observer.observe(document.head, { childList: true, subtree: true })
+    const onTransition = (e) => {
+      if (e.propertyName === 'background-color' && e.target.contains(root)) update()
+    }
+    document.addEventListener('transitionend', onTransition)
+    scheme.addEventListener('change', update)
+    update()
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('transitionend', onTransition)
+      scheme.removeEventListener('change', update)
+    }
   }
   function mount(el, data) {
     const { root, post, video, card, title: heading } = data
@@ -126,6 +173,7 @@
           if (heading.style[prop] === applied) heading.style[prop] = initial
         })
       }
+      restore.push(followTheme(root, host))
       heading.after(host)
     } else {
       if (relative) root.style.position = 'relative'
@@ -183,6 +231,7 @@
           const title =
             el.alt ||
             card?.querySelector('h3,.title')?.textContent ||
+            heading?.textContent ||
             (!card && document.querySelector('h1')?.textContent) ||
             el.title ||
             ''
@@ -290,7 +339,12 @@
       },
     })
   }
-  watchTargets(selector, ['src', 'srcset', 'poster', 'href', 'data-test-id', 'content'], (nodes) => {
+  const attributes = ['src', 'srcset', 'poster', 'href', 'data-test-id', 'content']
+  if (!pin) attributes.push('data-server-rendered')
+  watchTargets(selector, attributes, (nodes) => {
+    // Vue hydrates the server-rendered player page after document_idle. Adding
+    // even one sibling before hydration can remount the app and lose the header.
+    if (!pin && document.getElementById('app')?.hasAttribute('data-server-rendered')) return
     const wanted = new Map(),
       parents = new Set()
     if (Sources.site(location.href) === platform)

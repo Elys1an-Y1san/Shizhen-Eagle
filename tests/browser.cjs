@@ -424,6 +424,27 @@ async function main() {
     assert.ok(cover.tags.includes('封面'))
     assert.ok(cover.tags.includes('哔哩哔哩'))
     console.log('PASS Pinterest 原图和 B 站封面')
+    // The video page ships a populated menu in SSR HTML before Vue hydrates it.
+    // Inserting any sibling early can cause the entire tree to be recreated.
+    html = `<div id="app" data-server-rendered="true">
+      <div id="biliMainHeader"><h1>首页</h1><input aria-label="搜索">
+        <a href="/video/BV789def/"><img width="160" height="100" src="https://i0.hdslb.com/bfs/archive/nav.jpg"></a>
+      </div>
+      <div class="video-info-title-inner" style="display:flex"><h1 class="video-title">视频标题</h1></div>
+      <div class="bpx-player-container"><video style="width:320px;height:180px"></video></div>
+    </div>`
+    await p.goto('https://www.bilibili.com/video/BV789def/')
+    const originalHeader = await p.locator('#biliMainHeader').evaluate((el) => el.outerHTML)
+    await p.waitForTimeout(480)
+    assert.equal(await p.locator('.shizhen-extra').count(), 0)
+    assert.equal(await p.locator('h1.video-title').getAttribute('style'), null)
+    await p.locator('#app').evaluate((el) => el.removeAttribute('data-server-rendered'))
+    await p.locator('h1.video-title + .shizhen-extra[data-title]').waitFor()
+    assert.equal(await p.locator('.shizhen-extra').count(), 1)
+    assert.equal(await p.locator('#biliMainHeader').evaluate((el) => el.outerHTML), originalHeader)
+    await p.getByRole('textbox', { name: '搜索' }).fill('测试')
+    assert.equal(await p.locator('#biliMainHeader input').inputValue(), '测试')
+    console.log('PASS B 站慢加载时等待页面初始化，原导航、搜索框和预览图保持独立')
     for (const [site, url, cdn] of [
       ['pin', 'https://www.pinterest.com/pin/456789/', 'v.pinimg.com'],
       ['bili', 'https://www.bilibili.com/video/BV123abc/?p=2', 'v.bilivideo.com'],
@@ -444,6 +465,27 @@ async function main() {
     const player = p.locator('.bpx-player-container')
     assert.equal(await player.locator('.shizhen-extra').count(), 0)
     assert.ok(await bar.isVisible())
+    await p.emulateMedia({ colorScheme: 'light' })
+    await p.evaluate(() => {
+      document.body.style.backgroundColor = '#17191d'
+    })
+    await p.locator('h1 + .shizhen-extra[data-dark]').waitFor()
+    await p.emulateMedia({ colorScheme: 'dark' })
+    await p.evaluate(() => {
+      document.body.style.backgroundColor = '#ffffff'
+    })
+    await p.locator('h1 + .shizhen-extra:not([data-dark])').waitFor()
+    await p.evaluate(() => {
+      document.body.style.backgroundColor = ''
+    })
+    await p.locator('h1 + .shizhen-extra[data-dark]').waitFor()
+    await p.emulateMedia({ colorScheme: 'light' })
+    await p.locator('h1 + .shizhen-extra:not([data-dark])').waitFor()
+    const injectedTheme = await p.addStyleTag({ content: 'body { background-color: #17191d }' })
+    await p.locator('h1 + .shizhen-extra[data-dark]').waitFor()
+    await injectedTheme.evaluate((el) => el.remove())
+    await p.locator('h1 + .shizhen-extra:not([data-dark])').waitFor()
+    console.log('PASS B 站标题旁控件响应明暗切换，网页背景优先，透明页面跟随系统')
     const bounds = await bar.boundingBox()
     assert.ok(bounds.x + bounds.width <= 340 && bounds.height <= 28)
     for (const mode of ['web', 'full', 'normal']) {
