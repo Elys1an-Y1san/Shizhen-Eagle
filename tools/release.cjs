@@ -15,5 +15,12 @@ const envelope = {
   payload: data.toString('base64'),
   signature: crypto.sign(null, data, key).toString('base64'),
 }
-require('./update.cjs').authenticate(envelope)
+const pub = fs.readFileSync(path.join(__dirname, 'publisher.pem'))
+if (
+  !crypto.verify(null, data, pub, Buffer.from(envelope.signature, 'base64')) ||
+  !fs
+    .readFileSync(path.join(folder, 'updates.js'), 'utf8')
+    .includes(crypto.createPublicKey(pub).export({ type: 'spki', format: 'der' }).toString('base64'))
+)
+  throw Error('发布密钥与扩展不匹配')
 fs.writeFileSync(process.argv[2], JSON.stringify(envelope))

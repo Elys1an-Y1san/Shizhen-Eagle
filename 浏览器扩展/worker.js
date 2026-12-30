@@ -273,16 +273,21 @@ async function handle(msg, sender) {
     if (!LocalFiles.is(msg.destination.folder)) Eagle.verify(await Eagle.library(), msg.destination)
     return { links: (await chrome.storage.local.get('links')).links !== false }
   }
+  if (
+    msg.type === 'update-apply' &&
+    [
+      chrome.runtime.getURL('location.html#update'),
+      chrome.runtime.getURL('location.html'),
+      chrome.runtime.getURL('popup.html'),
+    ].includes(sender.url)
+  )
+    return Updates.apply(msg.version)
   if (sender.url !== chrome.runtime.getURL('popup.html')) throw Error('无效来源')
   switch (msg.type) {
     case 'create-folder':
       return Eagle.create(msg)
     case 'update-check':
       return Updates.check()
-    case 'update-apply':
-      return Updates.apply()
-    case 'update-auto':
-      return Updates.auto(msg.enabled)
     case 'settings':
       return { opts: await settings() }
     case 'check': {
@@ -306,7 +311,6 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       'create-folder',
       'update-check',
       'update-apply',
-      'update-auto',
       'check',
       'settings',
       'verify-destination',

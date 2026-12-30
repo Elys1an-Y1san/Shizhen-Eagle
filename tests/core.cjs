@@ -110,3 +110,87 @@ test('旧设置继承，独立设置不串平台', async () => {
   assert.equal(o.red.tags, '插画')
   assert.equal(o.x.tags, 'X,插画')
 })
+
+function updateFixture() {
+  const state = {},
+    listeners = {},
+    requests = []
+  const storage = {
+    async set(data) {
+      Object.assign(state, data)
+    },
+    async get() {
+      return { ...state }
+    },
+    async remove(keys) {
+      for (const key of keys) delete state[key]
+    },
+  }
+  const ctx = vm.createContext({
+    chrome: {
+      storage: { local: storage },
+      action: {
+        async setBadgeText({ text }) {
+          state.badge = text
+        },
+        async setBadgeBackgroundColor() {},
+      },
+      runtime: {
+        getManifest: () => ({ version: '1.4.1' }),
+        onStartup: {
+          addListener(fn) {
+            listeners.start = fn
+          },
+        },
+        onInstalled: {
+          addListener(fn) {
+            listeners.install = fn
+          },
+        },
+      },
+    },
+    fetch: async (url) => {
+      requests.push(url)
+      if (state.offline) throw Error('offline')
+      return Response.json({
+        tag_name: state.tag || 'v1.4.2',
+        assets: [{ id: 1, state: 'uploaded', name: 'shizhen-update.json' }],
+      })
+    },
+    Tasks: { active: 0 },
+    LocalFiles: { entry: async () => null },
+    AbortSignal,
+  })
+  const api = vm.runInContext(
+    fs.readFileSync(path.join(__dirname, '../浏览器扩展/updates.js'), 'utf8') + '\nUpdates',
+    ctx,
+  )
+  return { listeners, api, requests, state, ctx }
+}
+test('每次启动一次检查，不触发安装，合并同时进行的检查', async () => {
+  const { listeners, api, state, requests } = updateFixture()
+  assert.equal(requests.length, 0)
+  await Promise.all([listeners.start(), api.check()])
+  assert.equal(requests.length, 1)
+  assert.equal(state.badge, '↑')
+  assert.equal((await api.apply('1.4.2')).needsFolder, true)
+  await listeners.start()
+  assert.equal(requests.length, 2)
+  state.tag = 'v1.4.1'
+  await listeners.start()
+  assert.equal(state.badge, '')
+})
+test('离线保留上次检查结果，拒绝异常版本，采集中阻止更新', async () => {
+  const { listeners, api, state, ctx } = updateFixture()
+  await listeners.start()
+  state.offline = true
+  await listeners.start()
+  assert.equal(state.updateState.latest, '1.4.2')
+  assert.equal(state.badge, '↑')
+  assert.match(state.updateNotice, /连接/)
+  state.offline = false
+  state.tag = 'v1.6.0-beta'
+  await assert.rejects(api.check(), /稳定/)
+  ctx.Tasks.active = 1
+  await assert.rejects(api.apply('1.4.2'), /采集中/)
+})

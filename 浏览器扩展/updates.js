@@ -1,86 +1,219 @@
 'use strict'
 const Updates = (() => {
-  const repo = 'Elys1an-Y1san/Shizhen-Eagle',
-    host = 'io.shizhen.eagle'
-  const alarm = 'shizhen-update'
-  const version = chrome.runtime.getManifest().version
-  let applying = false,
-    reloading = false
-  function compare(a, b) {
-    for (let i = 0; i < 3; i++) {
-      const d = Number(a.split('.')[i]) - Number(b.split('.')[i])
-      if (d) return d
-    }
-    return 0
+  const api = 'https://api.github.com/repos/Elys1an-Y1san/Shizhen-Eagle/releases/'
+  const publicKey = 'MCowBQYDK2VwAyEAJhbVK/ibB9BsSTM7BAs7DiWp3ElF+BXnZvD/420r4pE='
+  const current = chrome.runtime.getManifest()
+  const storage = chrome.storage.local
+  let checking,
+    applying = false
+  const decode = (data) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+  function newer(v) {
+    if (!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(v) || v.split('.').some((n) => Number(n) > 65535)) return false
+    const a = v.split('.'),
+      b = current.version.split('.')
+    for (let i = 0; i < 3; i++) if (+a[i] !== +b[i]) return +a[i] > +b[i]
+    return false
   }
-  async function check() {
-    const response = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', {
+  async function badge(available) {
+    if (available) await chrome.action.setBadgeBackgroundColor({ color: '#BB451F' })
+    await chrome.action.setBadgeText({ text: available ? '↑' : '' })
+  }
+  async function latest() {
+    const res = await fetch(api + 'latest', {
       credentials: 'omit',
       redirect: 'error',
       cache: 'no-store',
       signal: AbortSignal.timeout(13000),
     }).catch(() => null)
-    if (!response?.ok)
-      throw Error(response?.status === 403 ? '检查过于频繁，请稍后再试' : '连接 GitHub 失败，稍后可重试')
-    const release = await response.json()
-    const latest = /^v(\d+\.\d+\.\d+)$/.exec(release.tag_name)?.[1]
-    if (!latest || release.draft || release.prerelease) throw Error('没有可用的稳定版本')
-    const state = { latest, available: compare(latest, version) > 0, checked: Date.now() }
-    await chrome.storage.local.set({ updateState: state })
+    if (!res?.ok)
+      throw Error(
+        [403, 429].includes(res?.status) ? '检查过于频繁，请稍后重试' : '暂时无法连接 GitHub，请稍后重试',
+      )
+    const release = await res.json()
+    const v = /^v(\d{1,5}\.\d{1,5}\.\d{1,5})$/.exec(release.tag_name)?.[1]
+    if (!v || release.draft || release.prerelease || v.split('.').some((n) => Number(n) > 65535))
+      throw Error('没有可用的稳定版本')
+    const asset = release.assets?.find((a) => a.name === 'shizhen-update.json' && a.state === 'uploaded')
+    const state = { latest: v, available: newer(v), checked: Date.now(), asset: asset?.id || null }
+    await storage.set({ updateState: state, updateNotice: '' })
+    await badge(state.available)
     return state
   }
-  async function native(action) {
-    if (!(await chrome.permissions.contains({ permissions: ['nativeMessaging'] })))
-      throw Error('请先授权使用本地更新助手')
-    const result = await chrome.runtime.sendNativeMessage(host, { action, version }).catch(() => null)
-    if (!result?.ok) throw Error(result?.error || '请先在安装包中运行更新助手设置，详见安装指南')
-    return result
+  function check() {
+    if (!checking)
+      checking = latest()
+        .catch(async (e) => {
+          const { updateState } = await storage.get('updateState')
+          await badge(newer(updateState?.latest))
+          await storage.set({ updateNotice: e.message })
+          throw e
+        })
+        .finally(() => {
+          checking = null
+        })
+    return checking
   }
-  async function auto(enabled) {
-    if (enabled) {
-      await native('status')
-      await chrome.alarms.create(alarm, { periodInMinutes: 720, delayInMinutes: 2 })
-    } else await chrome.alarms.clear(alarm)
-    await chrome.storage.local.set({ autoUpdate: enabled })
-    return { enabled }
+  // Fired once per normal browser profile start, not on a worker wakeup or a new window.
+  chrome.runtime.onStartup.addListener(() => check().catch(() => {}))
+  chrome.runtime.onInstalled.addListener(async () => {
+    const { updateState } = await storage.get('updateState')
+    await storage.remove(['autoUpdate', 'updateNotice'])
+    const available = newer(updateState?.latest)
+    if (updateState) await storage.set({ updateState: { ...updateState, available } })
+    await badge(available)
+  })
+  async function download(state) {
+    if (!Number.isSafeInteger(state.asset) || state.asset <= 0) throw Error('此版本未提供签名包，请下载 ZIP')
+    const res = await fetch(api + 'assets/' + state.asset, {
+      headers: { Accept: 'application/octet-stream' },
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(25000),
+    }).catch(() => null)
+    if (!res?.ok || !res.body) throw Error('更新包下载失败，请稍后重试')
+    const parts = []
+    let total = 0
+    for await (const chunk of res.body) {
+      total += chunk.byteLength
+      if (total > 8 * 1024 * 1024) throw Error('更新包超出大小限制')
+      parts.push(chunk)
+    }
+    const envelope = JSON.parse(await new Blob(parts).text())
+    const payload = decode(envelope.payload)
+    const key = await crypto.subtle
+      .importKey('spki', decode(publicKey), 'Ed25519', false, ['verify'])
+      .catch(() => null)
+    if (!key) throw Error('当前浏览器无法验证签名，请下载 ZIP 手动升级')
+    if (!(await crypto.subtle.verify('Ed25519', key, decode(envelope.signature), payload)))
+      throw Error('签名无效，已停止更新')
+    const pack = JSON.parse(new TextDecoder().decode(payload))
+    if (pack.product !== 'io.shizhen.eagle' || pack.version !== state.latest || !newer(pack.version))
+      throw Error('更新包版本不符')
+    const files = new Map()
+    for (const [name, base64] of Object.entries(pack.files)) {
+      if (!/^[a-z0-9_-]+\.(js|html|css|json|svg|png)$/.test(name)) throw Error('更新包文件名无效')
+      files.set(name, decode(base64))
+    }
+    const next = JSON.parse(new TextDecoder().decode(files.get('manifest.json')))
+    if (
+      next.short_name !== current.short_name ||
+      next.version !== pack.version ||
+      next.key !== current.key ||
+      next.manifest_version !== 3 ||
+      next.background?.service_worker !== 'worker.js' ||
+      !files.has('worker.js') ||
+      !files.has('popup.html')
+    )
+      throw Error('扩展身份或文件不符')
+    for (const field of [
+      'permissions',
+      'host_permissions',
+      'optional_permissions',
+      'optional_host_permissions',
+    ]) {
+      if ((next[field] || []).some((p) => !(current[field] || []).includes(p)))
+        throw Error('新版需要新增权限，请下载 ZIP 手动升级')
+    }
+    return files
   }
-  async function apply() {
-    if (applying || reloading) throw Error('正在更新')
+  async function confirmFolder(dir) {
+    const wrong = Error('请选择扩展管理页中拾帧实际加载的「浏览器扩展」文件夹')
+    const file = await dir.getFileHandle('manifest.json').catch(() => null)
+    if (!file) throw wrong
+    const m = JSON.parse(await (await file.getFile()).text())
+    if (
+      m.short_name !== current.short_name ||
+      m.version !== current.version ||
+      m.background?.service_worker !== 'worker.js'
+    )
+      throw wrong
+    // A matching manifest is insufficient when two copies of the same build exist.
+    const token = crypto.randomUUID(),
+      name = 'sz-' + token + '.txt'
+    const probe = await dir.getFileHandle(name, { create: true })
+    try {
+      await write(probe, token)
+      const response = await fetch(chrome.runtime.getURL(name), { cache: 'no-store' }).catch(() => null)
+      if (!response?.ok || (await response.text()) !== token) throw wrong
+    } finally {
+      await dir.removeEntry(name)
+    }
+  }
+  async function write(file, data) {
+    const stream = await file.createWritable()
+    try {
+      await stream.write(data)
+      await stream.close()
+    } catch (e) {
+      await stream.abort().catch(() => {})
+      throw e
+    }
+  }
+  async function commit(dir, files) {
+    // Keep the old bytes in memory until every write succeeds. Commit the manifest last.
+    const changes = []
+    const names = [...files.keys()].filter((n) => n !== 'manifest.json').concat('manifest.json')
+    for (const name of names) {
+      const file = await dir.getFileHandle(name).catch((e) => {
+        if (e.name !== 'NotFoundError') throw e
+        return null
+      })
+      const next = files.get(name)
+      const old = file ? new Uint8Array(await (await file.getFile()).arrayBuffer()) : null
+      if (old && old.length === next.length && old.every((b, i) => b === next[i])) continue
+      changes.push({ name, file, old, next })
+    }
+    const done = []
+    try {
+      for (const change of changes) {
+        const file = change.file || (await dir.getFileHandle(change.name, { create: true }))
+        if (!change.file) done.push(change)
+        await write(file, change.next)
+        if (change.file) done.push(change)
+      }
+    } catch {
+      let restored = true
+      for (const { name, file, old } of done.reverse()) {
+        try {
+          if (file) await write(file, old)
+          else await dir.removeEntry(name)
+        } catch {
+          restored = false
+        }
+      }
+      throw Error(
+        restored ? '写入失败，已保留旧版，请检查目录权限' : '恢复未完成，请用完整 ZIP 覆盖原目录后重新加载',
+      )
+    }
+  }
+  async function apply(version) {
+    if (applying) throw Error('已有更新正在进行')
+    if (Tasks.active) throw Error('采集中，请在任务完成后再更新')
+    const dir = await LocalFiles.entry('install-dir')
+    if (!dir || (await dir.queryPermission({ mode: 'readwrite' })) !== 'granted') return { needsFolder: true }
+    const state = await check()
+    if (!state.available) return state
+    if (state.latest !== version) throw Error('发布版本已变化，请重新确认')
+    if (applying) throw Error('已有更新正在进行')
     applying = true
     try {
-      const state = await check()
-      if (!state.available) return state
       if (Tasks.active) throw Error('采集中，请在任务完成后再更新')
-      const result = await native('update')
-      if (result.updated) {
-        await chrome.storage.local.set({ updateState: { ...state, available: false }, updateNotice: '' })
-        reloading = true
-        setTimeout(() => chrome.runtime.reload(), 600)
-      }
-      return { ...state, updated: result.updated }
-    } finally {
+      const files = await download(state)
+      await confirmFolder(dir)
+      await commit(dir, files)
+      setTimeout(() => chrome.runtime.reload(), 500)
+      return { updated: true }
+    } catch (e) {
       applying = false
+      if (e instanceof DOMException) throw Error('无法写入，请重新授权原安装目录')
+      throw e
     }
   }
-  chrome.alarms.onAlarm.addListener(async (item) => {
-    if (item.name !== alarm || !(await chrome.storage.local.get('autoUpdate')).autoUpdate) return
-    try {
-      await apply()
-      await chrome.storage.local.remove('updateNotice')
-    } catch (e) {
-      await chrome.storage.local.set({ updateNotice: e.message })
-    }
-  })
-  chrome.runtime.onStartup.addListener(async () => {
-    if ((await chrome.storage.local.get('autoUpdate')).autoUpdate && !(await chrome.alarms.get(alarm)))
-      await chrome.alarms.create(alarm, { periodInMinutes: 720, delayInMinutes: 2 })
-  })
   return {
     check,
-    auto,
     apply,
     get applying() {
-      return applying || reloading
+      return applying
     },
   }
 })()

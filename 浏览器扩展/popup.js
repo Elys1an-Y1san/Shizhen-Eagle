@@ -423,72 +423,61 @@ function initFeedback() {
   })
 }
 async function initUpdates() {
-  const { autoUpdate, updateState, updateNotice } = await chrome.storage.local.get([
-    'autoUpdate',
-    'updateState',
-    'updateNotice',
-  ])
   const status = $('updateStatus'),
-    auto = $('autoUpdate')
-  function renderUpdate(state) {
-    const newer = state.available && state.latest !== chrome.runtime.getManifest().version
-    $('newVersion').hidden = !newer
-    $('applyUpdate').hidden = !newer
-    status.textContent = newer ? '新版本 ' + state.latest + ' 可用' : '已是最新稳定版'
+    time = $('checkTime'),
+    check = $('checkUpdates'),
+    apply = $('applyUpdate')
+  let state,
+    busy = false
+  function render(next, notice) {
+    state = next
+    const available = !!state?.available && state.latest !== chrome.runtime.getManifest().version
+    for (const id of ['newVersion', 'applyUpdate', 'updateTip', 'chooseUpdate']) $(id).hidden = !available
+    time.hidden = !state?.checked
+    if (state?.checked)
+      time.textContent =
+        '上次检查 · ' +
+        new Date(state.checked).toLocaleString('zh-CN', {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+    status.textContent =
+      notice ||
+      (available ? '新版本 ' + state.latest + ' 可用' : state ? '已是最新稳定版' : '启动浏览器时自动检查')
     feedback(status)
   }
-  if (updateState) renderUpdate(updateState)
-  if (updateNotice) status.textContent = updateNotice
-  auto.checked = !!autoUpdate
-  $('extensionID').value = chrome.runtime.id
-  $('copyID').onclick = async () => {
-    $('extensionID').select()
-    try {
-      await navigator.clipboard.writeText(chrome.runtime.id)
-      $('copyID').textContent = '已复制'
-    } catch {
-      status.textContent = '已选中 ID，请复制'
-    }
+  async function read() {
+    const data = await chrome.storage.local.get(['updateState', 'updateNotice'])
+    if (!busy) render(data.updateState, data.updateNotice)
   }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && (changes.updateState || changes.updateNotice)) read()
+  })
   $('upgrade').onclick = () => view(false, true)
-  for (const [id, type] of [
-    ['checkUpdates', 'update-check'],
-    ['applyUpdate', 'update-apply'],
-  ]) {
-    $(id).onclick = async () => {
-      $('checkUpdates').disabled = true
-      $('applyUpdate').disabled = true
-      status.textContent = type === 'update-check' ? '正在检查…' : '正在验证并更新…'
-      try {
-        if (
-          type === 'update-apply' &&
-          !(await chrome.permissions.request({ permissions: ['nativeMessaging'] }))
-        )
-          throw Error('未授权更新助手')
-        const result = await message(type)
-        if (result.updated) status.textContent = '更新完成，即将重新加载'
-        else renderUpdate(result)
-      } catch (e) {
-        status.textContent = e.message
-      } finally {
-        $('checkUpdates').disabled = false
-        $('applyUpdate').disabled = false
-      }
-    }
-  }
-  auto.onchange = async () => {
-    const enabled = auto.checked
-    auto.disabled = true
+  const choose = () => chrome.tabs.create({ url: chrome.runtime.getURL('location.html#update') })
+  $('chooseUpdate').onclick = choose
+  async function run(install) {
+    if (busy) return
+    busy = true
+    check.disabled = apply.disabled = $('chooseUpdate').disabled = true
+    status.textContent = install ? '正在验证并安装…' : '正在检查…'
     try {
-      if (enabled && !(await chrome.permissions.request({ permissions: ['nativeMessaging'] })))
-        throw Error('已取消授权')
-      await message('update-auto', { enabled })
-      status.textContent = enabled ? '已启用自动更新' : '自动更新已关闭'
+      const result = await message(install ? 'update-apply' : 'update-check', { version: state?.latest })
+      if (result.needsFolder) {
+        await choose()
+        status.textContent = '请在新标签页确认安装目录'
+      } else if (result.updated) status.textContent = '更新完成，正在重新加载…'
+      else render(result)
     } catch (e) {
-      auto.checked = !enabled
       status.textContent = e.message
     } finally {
-      auto.disabled = false
+      busy = false
+      check.disabled = apply.disabled = $('chooseUpdate').disabled = false
     }
   }
+  check.onclick = () => run(false)
+  apply.onclick = () => run(true)
+  await read()
 }

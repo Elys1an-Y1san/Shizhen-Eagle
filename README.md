@@ -8,7 +8,7 @@
 
 Save images, clips and still frames to Eagle or a folder on your computer.
 
-[下载安装包 · Download](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest)　·　[安装](#install)　·　[更新助手](#updates)　·　[English](#english)
+[下载安装包 · Download](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest)　·　[安装](#install)　·　[插件内更新](#updates)　·　[English](#english)
 
 </div>
 
@@ -29,19 +29,19 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 **任务中心** 显示最近 40 条记录。整组采集遇到失效图片时可先保存其他图片，稍后回到原作补采。切换素材库后，请先点右上角重新检测。
 
-**1.4.0** 修复弹窗过窄、旧设置读取失败和扩展重载后页面按钮失效。控件支持按压、忙碌、成功和失败反馈，并跟随系统的深色模式和减少动态效果设置。
+**1.4.1** 在浏览器启动时检查稳定版，支持在插件内确认更新。控件支持按压、忙碌、成功和失败反馈，并跟随系统的深色模式和减少动态效果设置。
 
 <br clear="all">
 
 <a id="install"></a>
 ## 安装与升级
 
-1. 从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.0.zip** 并解压到长期保留的目录。直接打开 **安装指南.html**，或双击对应系统的 Install 启动器，同时定位扩展目录。
+1. 从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.1.zip** 并解压到长期保留的目录。直接打开 **安装指南.html**，或双击对应系统的 Install 启动器，同时定位扩展目录。
 2. 在 Chrome 打开 `chrome://extensions/`，Edge 打开 `edge://extensions/`，Brave 打开 `brave://extensions/`。其他 Chromium 浏览器请使用自身的扩展管理页。
 3. 启用开发者模式，点 **加载已解压的扩展程序**，选择 **浏览器扩展** 文件夹。固定拾帧，刷新已打开的作品页。首次加载必须经浏览器确认，请保留开发者模式和原目录。
 4. 启动 Eagle 桌面端并打开目标素材库。也可在 **保存位置** 选择本地目录并授权。新建 Eagle 文件夹时，当前选中的文件夹是父目录，未分类对应根目录。
 
-> **保留旧设置**　不要卸载。将新版「浏览器扩展」中的文件覆盖到原先加载的同一路径，再点扩展卡片上的重新加载。升级到 1.4.0 会增加新平台、媒体域名、GitHub 接口和定时检查权限。
+> **保留旧设置**　不要卸载。将新版「浏览器扩展」中的文件覆盖到原先加载的同一路径，再点扩展卡片上的重新加载。从 1.4.0 升到 1.4.1 请先手动覆盖一次。新版移除了定时器和本机通信权限，增加 GitHub 发布附件域名，用于获取签名包。
 
 ### 采集范围与隐私
 
@@ -51,17 +51,15 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 - 扩展在支持的网站注入采集控件，读取相关媒体域名，使用本机 Eagle 接口或授权文件夹。更新检查访问 GitHub，采集设置和历史不会随检查发送。只采集你有权保存的素材。
 
 <a id="updates"></a>
-## 更新助手 · Optional updater
+## 插件内更新 · In-extension updates
 
-**检查版本无需助手。** 在「更新」里点「检查更新」，也可直接下载 ZIP 手动升级。自动安装默认关闭。需要自动安装时，先安装 Node.js 20 或更高版本，打开已解压的安装包目录，在此目录打开终端，复制插件「更新」页的 32 位助手绑定 ID，替换下方的 `EXTENSION_ID`。
+每次正常启动浏览器配置时，拾帧从 GitHub 检查一次稳定版。新开窗口、标签页或反复打开插件不会额外检查。工具栏出现 **↑** 时才有新版。也可在「更新」页手动检查并查看上次检查时间。
 
-```sh
-node tools/update.cjs setup EXTENSION_ID
-```
+1. 打开 **更新 → 立即更新**，在首次使用时选中浏览器实际加载的 **浏览器扩展** 文件夹，允许编辑。不要选择素材保存目录。若有多份副本，可在扩展管理页的「详情」中核对路径。
+2. 插件从本仓库的发布附件下载签名包，验证发布签名、版本、权限和目录。验证通过后写入变更文件，自动重载并保留设置。更新期间请保持浏览器运行。
+3. 浏览器保留授权时，下次只需点 **立即更新**。若授权过期，可重新选择目录。无需安装其他软件。
 
-若浏览器加载的是另一份目录，在命令末尾加空格和用引号包住的「浏览器扩展」绝对路径。助手按当前用户注册，文件保存在用户主目录的 `.shizhen-eagle`。回到「更新」页启用开关并确认本机通信权限。关闭开关可停止定时更新。
-
-助手只接受已绑定扩展的请求，从本仓库最新稳定版读取签名包。首次约两分钟后检查，之后每 12 小时检查一次。采集中会跳过，签名错误、权限增加或目录冲突会停止安装。成功时保留一份 `.previous` 目录。需要恢复时，先关闭自动更新，把备份中的扩展文件复制回原目录，排除隐藏标记文件，再重新加载。
+启动检查不会自动写入文件。采集进行中、签名不符或需要新增权限时不会安装。若浏览器不支持目录写入、Ed25519 验签，或更新被中断，请下载完整 ZIP 覆盖原位置并重新加载。该流程适用于自行加载的解压版。
 
 ---
 
@@ -90,11 +88,13 @@ Bilibili and Pinterest require a direct MP4 for video capture. Split DASH stream
 
 Settings and the latest 40 jobs stay in the browser. Retry URLs use session storage. Disabling direct links in notes keeps the source page. Clearing history clears checkpoints. The extension accesses supported websites, their media hosts, the local Eagle API and user-selected directories. Update checks contact GitHub without sending your capture history.
 
-### Signed updates
+### In-extension updates
 
-Use **更新 → 检查更新** to check the latest stable release without a helper. Automatic installation is off by default. To opt in, install Node.js 20+, copy the ID shown under **更新**, then run `node tools/update.cjs setup EXTENSION_ID` from the extracted package. Append the quoted absolute path to the loaded extension directory if different. Enable the switch and grant native messaging access.
+Shizhen checks GitHub once per normal browser profile startup. Opening another tab, window or popup does not run another check. An **↑** badge means a stable release is available. You can also check manually under **更新 → 检查更新**.
 
-The per-user helper lives in `~/.shizhen-eagle`. It checks after about two minutes and every 12 hours thereafter, skips active captures, verifies the signed release, rejects added permissions and keeps the previous directory. Turn the switch off to stop scheduled checks.
+Click **更新 → 立即更新**. On first use, select the **浏览器扩展** directory your browser actually loads and grant editing access. This is separate from your media folder. Once verified, the unpacked extension updates in place and reloads with its settings intact. Keep the browser open while it writes. If the browser retains permission, subsequent updates take one click. Startup checks alone never write extension files.
+
+No additional software is needed. Upgrades from 1.4.0 require one manual installation in place. Use the ZIP fallback for added permissions, interrupted updates or browsers without directory access or Ed25519 support. The extension stops on invalid signatures or an incorrect directory.
 
 ### Development
 
