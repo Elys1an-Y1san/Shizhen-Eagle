@@ -1,0 +1,393 @@
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict'),
+  fs = require('fs'),
+  path = require('path'),
+  os = require('os')
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'frames-'))
+const ext = path.join(tmp, 'extension')
+fs.cpSync(path.join(__dirname, '../浏览器扩展'), ext, { recursive: true })
+// Isolate every worker and offscreen request, including after worker restarts.
+const mock = `
+const realFetch=self.fetch.bind(self); self.receipts=[];self.lib='素材库 A';self.deny=[];self.called=[];self.urls=[]
+self.fetch=async (url,params={})=>{
+ if(url.startsWith('data:'))return realFetch(url)
+ const u=new URL(url)
+ self.called.push(u.pathname);self.urls.push(u.href)
+ const data=u.pathname==='/api/application/info'?{version:'4.0'}:{library:{path:'/mock/'+self.lib,name:self.lib},folders:[{name:'旅行',id:'travel'}]}
+ if(u.hostname==='api.github.com')return Response.json({tag_name:'v1.5.0',draft:false,prerelease:false})
+ if(u.pathname==='/api/folder/create'){self.folder=JSON.parse(params.body);return Response.json({status:'success',data:{id:'new'}})}
+ if(self.folder&&data.folders)data.folders.push({id:'new',name:self.folder.name})
+ if(u.pathname.startsWith('/api/')){
+    if(u.pathname==='/api/item/addFromURL'){
+      const row=JSON.parse(params.body)
+      if(typeof document==='undefined')self.receipts.push({...row,lib:self.lib})
+      else await chrome.runtime.sendMessage({type:'mock-receipt',row})
+    }
+    return Response.json({status:'success',data})
+ }
+ if(self.deny.includes(u.pathname))return new Response('expired',{status:403})
+ if(['video.twimg.com','v.pinimg.com','v.bilivideo.com'].includes(u.hostname)){
+   const bytes=Uint8Array.from(atob('${fs.readFileSync(path.join(__dirname, 'fixture.mp4')).toString('base64')}'),c=>c.charCodeAt(0))
+   return new Response(bytes,{headers:{'content-type':'video/mp4'}})
+ }
+ return new Response(Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='),c=>c.charCodeAt(0)))
+}
+if(typeof document==='undefined')chrome.runtime.onMessage.addListener((m,s,reply)=>{if(m.type==='mock-receipt'){receipts.push(m.row);reply(true)}})
+`
+for (const file of ['worker.js', 'convert.js']) {
+  const where = path.join(ext, file)
+  fs.writeFileSync(where, "'use strict'\n" + mock + '\n' + fs.readFileSync(where, 'utf8'))
+}
+async function main() {
+  const ctx = await chromium.launchPersistentContext('', {
+    channel: 'chromium',
+    headless: true,
+    viewport: { width: 390, height: 850 },
+    args: [
+      '--disable-extensions-except=' + ext,
+      '--load-extension=' + ext,
+      '--disable-background-networking',
+    ],
+  })
+  try {
+    const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 5000 }))
+    const p = await ctx.newPage(),
+      ui = await ctx.newPage()
+    const errors = []
+    ctx.on('weberror', (e) => errors.push(e.error().message))
+    let html = ''
+    await ctx.route('**/*', (r) =>
+      r.request().url().startsWith('chrome-extension:')
+        ? r.continue()
+        : r.request().isNavigationRequest()
+          ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html>' + html })
+          : r.abort(),
+    )
+    await ui.goto(sw.url().replace('worker.js', 'popup.html'))
+    ui.setDefaultTimeout(4000)
+    p.setDefaultTimeout(4000)
+    await ui.waitForSelector('#status[data-kind=online]')
+    await ui.locator('[data-site=red]').click()
+    await ui.locator('#folder').selectOption('travel')
+    await ui.locator('#tags').fill('水彩，城市')
+    await ui.locator('#naming').selectOption('id')
+    await ui.locator('#links').uncheck()
+    await ui.locator('[data-site=dy]').click()
+    assert.equal(await ui.locator('#folder').inputValue(), '')
+    assert.equal(await ui.locator('#tags').inputValue(), '')
+    await ui.reload()
+    await ui.waitForSelector('#status[data-kind=online]')
+    await ui.locator('[data-site=red]').click()
+    assert.equal(await ui.locator('#folder').inputValue(), 'travel')
+    assert.equal(await ui.locator('#links').isChecked(), false)
+    console.log('PASS 分平台设置、保存与隐私开关')
+    const receipts = () => sw.evaluate(() => receipts)
+    const rows = () => sw.evaluate(() => Tasks.history())
+    const base = 'https://www.xiaohongshu.com/explore/'
+    const id = (c) => c.repeat(24)
+    async function wait(fn) {
+      for (let i = 0; i < 100; i++) {
+        if (await fn()) return
+        await p.waitForTimeout(60)
+      }
+      throw Error(JSON.stringify({ tasks: (await rows()).slice(0, 1), errors }))
+    }
+    async function gallery(c, count = 1, feed = false) {
+      html =
+        '<div id="noteContainer" data-note-id="' +
+        id(c) +
+        '"><div class="media-container" style="width:370px;height:400px">' +
+        Array.from(
+          { length: count },
+          (_, i) =>
+            '<div class="swiper-slide ' +
+            (!i ? 'swiper-slide-active' : '') +
+            '"><img src="https://sns-webpic.xhscdn.com/' +
+            c +
+            '/' +
+            (i + 1) +
+            '?token=temp"></div>',
+        ).join('') +
+        '</div><h1 class="title">城市光影 · 雨中的街巷</h1></div>'
+      await p.goto(feed ? base.slice(0, -1) : base + id(c))
+      await p.waitForSelector('.shizhen-pictures')
+    }
+    async function click(batch = false) {
+      const old = (await rows()).length
+      await p.mouse.click(batch ? 155 : 48, 36)
+      await wait(async () => {
+        const r = await rows()
+        return r.length > old && r.every((j) => j.state !== 'busy')
+      })
+    }
+    async function change(c) {
+      await p.evaluate((c) => {
+        const id = c.repeat(24)
+        history.pushState(null, '', '/explore/' + id)
+        document.querySelector('#noteContainer').dataset.noteId = id
+        document
+          .querySelectorAll('img')
+          .forEach((img, i) => (img.src = 'https://sns-webpic.xhscdn.com/' + c + '/' + (i + 1)))
+      }, c)
+      await p.waitForTimeout(330)
+    }
+    for (const c of ['a', 'a', 'b', 'a']) {
+      await gallery(c)
+      await click()
+    }
+    assert.equal((await receipts()).length, 2)
+    const first = (await receipts())[0]
+    assert.equal(first.folderId, 'travel')
+    assert.deepEqual(first.tags, ['小红书', '图片', '水彩', '城市'])
+    assert.equal(first.name, id('a') + ' · 01')
+    assert.doesNotMatch(first.annotation, /媒体直链|token=/)
+    assert.match(first.annotation, /来源网页/)
+    assert.match(first.annotation, /雨中的街巷/)
+    await sw.evaluate(() => (self.lib = '素材库 B'))
+    await gallery('a')
+    await click()
+    assert.equal((await receipts()).length, 3)
+    console.log('PASS A → A → B → A 去重、换库重新发送、文件名与备注')
+    await gallery('a')
+    await change('c')
+    await click()
+    assert.equal((await receipts()).at(-1).website, base + id('c'))
+    console.log('PASS 同页切换后识别当前笔记')
+    await gallery('d', 20, true)
+    await sw.evaluate(() => (self.deny = ['/d/2', '/d/13']))
+    await click(true)
+    let task = (await rows())[0]
+    assert.deepEqual(task.failed, [2, 13])
+    assert.equal(task.done.length, 18)
+    await sw.evaluate(() => (self.lib = '素材库 C'))
+    await p.mouse.click(48, 36)
+    await wait(async () => (await rows()).some((t) => t.uid === task.uid && t.error.includes('已切换')))
+    assert.equal((await receipts()).filter((r) => r.website === base + id('d')).length, 18)
+    await sw.evaluate(() => (self.lib = '素材库 B'))
+    await p.mouse.click(48, 36)
+    await wait(async () =>
+      (await rows()).some((t) => t.uid === task.uid && t.state === 'failed' && t.failed.length === 2),
+    )
+    console.log('PASS 页面续采也绑定原库')
+    await change('e')
+    await click()
+    assert.equal((await receipts()).filter((r) => r.website === base + id('e')).length, 1)
+    console.log('PASS 两张读取失败不阻塞其余 18 张，切篇后重试状态清除')
+    await ui.locator('#tasks').click()
+    await ui.locator('#filter').selectOption('failed')
+    await ui.locator('[data-retry]').waitFor()
+    if (process.env.SHOTS) {
+      await ui.waitForTimeout(450)
+      await ui.locator('body').screenshot({ path: path.join(process.env.SHOTS, 'history.png') })
+    }
+    await sw.evaluate(() => {
+      self.deny = []
+      self.lib = '素材库 C'
+    })
+    await ui.locator('[data-retry]').click()
+    await wait(async () => (await rows()).some((t) => t.error.includes('已切换')))
+    assert.equal((await receipts()).filter((r) => r.website === base + id('d')).length, 18)
+    await sw.evaluate(() => (self.lib = '素材库 B'))
+    await ui.waitForTimeout(300)
+    await ui.locator('[data-retry]').click()
+    await wait(async () => (await rows()).find((j) => j.uid === task.uid)?.state === 'ok')
+    assert.equal((await receipts()).filter((r) => r.website === base + id('d')).length, 20)
+    assert.equal(
+      new Set((await receipts()).filter((r) => r.website === base + id('d')).map((r) => r.name)).size,
+      20,
+    )
+    console.log('PASS 任务中心拒绝跨库重试，切回原库只补两张')
+    await gallery('f', 3)
+    await sw.evaluate(() => (self.deny = ['/f/2']))
+    await click(true)
+    await sw.evaluate(async () => {
+      self.deny = []
+      await chrome.storage.session.clear()
+    })
+    await gallery('f', 3)
+    await click(true)
+    assert.equal((await receipts()).filter((r) => r.website === base + id('f')).length, 3)
+    assert.doesNotMatch(
+      JSON.stringify(await sw.evaluate(() => chrome.storage.local.get(null))),
+      /token=temp|xhscdn.com/,
+    )
+    console.log('PASS 清空会话缓存后基于持久记录续采，未持久化媒体直链')
+    html =
+      '<div data-e2e="player-container" data-aweme-id="1234567890123456789" style="height:500px;width:340px"><div class="dySwiperSlide"><img src="https://p1.douyinpic.com/aweme-images/demo"></div></div>'
+    await p.goto('https://www.douyin.com/note/1234567890123456789')
+    await p.waitForSelector('.shizhen-pictures')
+    await click()
+    assert.equal((await receipts()).at(-1).website, 'https://www.douyin.com/note/1234567890123456789')
+    console.log('PASS 抖音图文入口')
+    const mp4 = fs.readFileSync(path.join(__dirname, 'fixture.mp4'))
+    await p.route('https://v.douyinvod.com/**', (r) =>
+      r.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*', 'content-type': 'video/mp4' },
+        body: mp4,
+      }),
+    )
+    html =
+      '<div data-e2e="player-container" data-aweme-id="1234567890123456790" style="height:500px;width:340px"><video src="https://v.douyinvod.com/video/test.mp4"></video></div>'
+    await p.goto('https://www.douyin.com/video/1234567890123456790')
+    await p.waitForSelector('.shizhen-pictures')
+    await click()
+    assert.equal((await receipts()).at(-1).website, 'https://www.douyin.com/video/1234567890123456790')
+    assert.match((await receipts()).at(-1).url, /^data:video\/mp4/)
+    console.log('PASS 抖音视频识别、隔离脚本与文件校验')
+    html =
+      '<div id="noteContainer" data-note-id="' +
+      id('b') +
+      '"><div class="media-container" style="width:370px;height:400px"><video src="https://sns-video.xhscdn.com/stream/sample.mp4"></video></div></div>'
+    await p.goto(base + id('b'))
+    await p.waitForSelector('.shizhen-pictures')
+    await click()
+    assert.equal((await receipts()).at(-1).url, 'https://sns-video.xhscdn.com/stream/sample.mp4')
+    console.log('PASS 小红书视频直链和来源识别')
+    await ui.locator('#config').click()
+    await ui.locator('[data-site=x]').click()
+    await ui.locator('#relay').check()
+    html =
+      '<article><a href="/i/status/100"><time>100</time></a><div data-testid="videoPlayer" style="width:350px;height:320px"><video src="https://video.twimg.com/ext_tw_video/100/vid/720x1280/source.mp4"></video></div></article>'
+    await p.goto('https://x.com/i/status/100')
+    await p.waitForSelector('.shizhen-mount')
+    await click()
+    assert.match((await receipts()).at(-1).url, /^data:video\/mp4/)
+    assert.doesNotMatch((await receipts()).at(-1).name, /@i/)
+    console.log('PASS X 离屏中转真实 MP4 样本，无误标作者')
+    html = html
+      .replace('/ext_tw_video/100/vid/720x1280/source.mp4', '/tweet_video/loop.mp4')
+      .replace('/100', '/101')
+    await p.goto('https://x.com/i/status/101')
+    await p.waitForSelector('.shizhen-mount')
+    await click()
+    assert.match((await receipts()).at(-1).url, /^data:image\/gif/)
+    console.log('PASS X 离屏 GIF 编码与发送')
+    await ui.locator('#xPhotos').check()
+    html =
+      '<article><a href="/i/status/102"><time>102</time></a><a href="/i/status/102/photo/1"><div data-testid="tweetPhoto" style="height:340px;width:340px"><img src="https://pbs.twimg.com/media/photo?format=jpg&name=small"></div></a></article>'
+    await p.goto('https://x.com/i/status/102')
+    await p.waitForSelector('.shizhen-pictures')
+    await p.mouse.move(380, 600)
+    await p.mouse.move(200, 200)
+    await p.waitForTimeout(230)
+    const before = (await receipts()).length
+    await p.mouse.click(45, 52)
+    await wait(async () => (await receipts()).length > before)
+    assert.doesNotMatch((await receipts()).at(-1).name, /@i/)
+    assert.equal((await receipts()).at(-1).website, 'https://x.com/i/status/102')
+    assert.ok(await sw.evaluate(() => urls.some((url) => url.includes('/media/photo?format=jpg&name=orig'))))
+    console.log('PASS X 静态图按钮、原图与来源链接')
+    await ui.locator('[data-site=pin]').click()
+    await ui.locator('[data-quality=max]').click()
+    await ui.locator('#status').click()
+    await ui.waitForSelector('#status[data-kind=online]:enabled')
+    await ui.locator('#folder').selectOption('@create')
+    await ui.locator('#folderName').fill('参考图')
+    await ui.locator('#folderSave').click()
+    await wait(async () => (await ui.locator('#folder').inputValue()) === 'new')
+    console.log('PASS 新建 Eagle 目录并设为该平台目标')
+    async function extra(url, inner, x = 47) {
+      html = '<div style="width:330px;height:300px">' + inner + '</div>'
+      await p.goto(url)
+      await p.waitForSelector('.shizhen-extra', { state: 'attached' })
+      await p.mouse.move(370, 700)
+      await p.mouse.move(170, 140)
+      await p.waitForTimeout(180)
+      const prev = (await receipts()).length
+      await p.mouse.click(x, 33)
+      await wait(async () => (await receipts()).length > prev)
+      return (await receipts()).at(-1)
+    }
+    await p.route(/https:\/\/i[0-9]*\.(pinimg|hdslb)\.com\//, (r) =>
+      r.fulfill({
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+          'base64',
+        ),
+      }),
+    )
+    const image = '<img width="320" height="270" alt="风景" src="https://i.pinimg.com/736x/a/image.jpg">'
+    const pin = await extra('https://www.pinterest.com/pin/123456789/', image)
+    assert.equal(pin.folderId, 'new')
+    assert.equal(pin.website, 'https://www.pinterest.com/pin/123456789/')
+    assert.ok(await sw.evaluate(() => urls.some((url) => url.includes('/originals/a/image.jpg'))))
+    const cover = await extra(
+      'https://www.bilibili.com/video/BV123abc/',
+      '<img width="320" height="270" src="https://i0.hdslb.com/bfs/archive/one.jpg@640w.webp">',
+    )
+    assert.ok(cover.tags.includes('封面'))
+    assert.ok(cover.tags.includes('哔哩哔哩'))
+    console.log('PASS Pinterest 原图和 B 站封面')
+    for (const [site, url, cdn] of [
+      ['pin', 'https://www.pinterest.com/pin/456789/', 'v.pinimg.com'],
+      ['bili', 'https://www.bilibili.com/video/BV123abc/?p=2', 'v.bilivideo.com'],
+    ]) {
+      const item = await extra(
+        url,
+        '<video style="width:320px;height:250px" src="https://' + cdn + '/a.mp4"></video>',
+      )
+      assert.match(item.url, /^data:video\/mp4/)
+      assert.equal(item.website, url)
+    }
+    console.log('PASS 两个新平台完整 MP4 和分 P 来源')
+    await p.route('https://v.pinimg.com/**', (r) =>
+      r.fulfill({ contentType: 'video/mp4', headers: { 'Access-Control-Allow-Origin': '*' }, body: mp4 }),
+    )
+    html =
+      '<div style="width:320px;height:260px"><video crossorigin="anonymous" preload="auto" width="320" height="250" src="https://v.pinimg.com/test.mp4"></video></div>'
+    await p.goto('https://www.pinterest.com/pin/234567/')
+    await p.waitForSelector('.shizhen-extra')
+    await p.waitForFunction(() => document.querySelector('video').readyState >= 2)
+    const n = (await receipts()).length
+    await p.mouse.click(128, 33)
+    await wait(async () => (await receipts()).length > n)
+    assert.match((await receipts()).at(-1).url, /^data:image\/jpeg/)
+    console.log('PASS 当前帧截图')
+    const files = await sw.evaluate(async () => {
+      const root = await navigator.storage.getDirectory(),
+        id = 'local:' + crypto.randomUUID()
+      const h = await root.getDirectoryHandle('test-local', { create: true })
+      await LocalFiles.entry(id, h)
+      const file = receipts.find((x) => x.url.startsWith('data:image/png')).url
+      for (let i = 0; i < 2; i++)
+        await LocalFiles.save({ folder: id, library: id }, file, { name: 'test' }, '图片')
+      const out = []
+      for await (const name of h.keys()) out.push(name)
+      return out.sort()
+    })
+    assert.deepEqual(files, ['test (1).png', 'test.png'])
+    console.log('PASS 本地目录句柄与重名保护')
+    await ui.locator('#upgrade').click()
+    await ui.locator('#checkUpdates').click()
+    await ui.locator('#applyUpdate').waitFor()
+    assert.match(await ui.locator('#updateStatus').innerText(), /1.5.0/)
+    console.log('PASS GitHub 更新版本比较')
+    await ui.locator('#tasks').click()
+    await ui.locator('#clear').click()
+    await ui.locator('#erase').click()
+    await wait(async () => !(await rows()).length)
+    await p.evaluate(() => {
+      const stale = document.createElement('div')
+      stale.className = 'shizhen-mount'
+      stale.attachShadow({ mode: 'closed' }).innerHTML =
+        '<style>:host{display:block!important}</style><button>old</button>'
+      document.body.append(stale)
+    })
+    await p.waitForSelector('[data-sz-retired] .shizhen-mount', { state: 'attached' })
+    assert.equal(await p.locator('.shizhen-mount').isVisible(), false)
+    assert.equal(await p.locator('.shizhen-extra').isVisible(), true)
+    console.log('PASS 旧版残留控件不会抢占点击')
+    assert.deepEqual(errors, [])
+    console.log('PASS 清除任务与断点，浏览器运行无页面异常')
+  } finally {
+    await ctx.close()
+  }
+}
+main()
+  .catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+  })
+  .finally(() => fs.rmSync(tmp, { force: true, recursive: true }))

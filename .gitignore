@@ -1,0 +1,9 @@
+.DS_Store
+*.zip
+*.pem
+!tools/publisher.pem
+升级前设置*
+node_modules/
+shizhen-update.json
+*.previous/
+.shizhen-*/

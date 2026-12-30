@@ -1,0 +1,142 @@
+{
+  "manifest_version": 3,
+  "name": "拾帧 · Shizhen | Eagle 素材采集",
+  "short_name": "拾帧",
+  "version": "1.4.0",
+  "description": "采集抖音、小红书、X、哔哩哔哩和 Pinterest 的素材到 Eagle 或本地文件夹，支持断点续采与分平台设置。",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "scripting",
+    "storage",
+    "offscreen",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://x.com/*",
+    "https://www.x.com/*",
+    "https://twitter.com/*",
+    "https://www.twitter.com/*",
+    "https://video.twimg.com/*",
+    "https://pbs.twimg.com/*",
+    "https://www.xiaohongshu.com/*",
+    "https://xiaohongshu.com/*",
+    "https://*.xhscdn.com/*",
+    "https://www.douyin.com/*",
+    "https://douyin.com/*",
+    "https://*.douyinpic.com/*",
+    "https://*.douyinvod.com/*",
+    "http://127.0.0.1/*",
+    "https://bilibili.com/*",
+    "https://www.bilibili.com/*",
+    "https://t.bilibili.com/*",
+    "https://space.bilibili.com/*",
+    "https://m.bilibili.com/*",
+    "https://*.pinterest.com/*",
+    "https://*.hdslb.com/*",
+    "https://*.bilivideo.com/*",
+    "https://*.bilivideo.cn/*",
+    "https://*.pinimg.com/*",
+    "https://api.github.com/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://www.x.com/*",
+        "https://twitter.com/*",
+        "https://www.twitter.com/*"
+      ],
+      "exclude_matches": [
+        "https://*/messages*",
+        "https://*/i/chat*"
+      ],
+      "js": [
+        "bridge.js",
+        "watch.js",
+        "links.js",
+        "page.js",
+        "red.js",
+        "pictures.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.douyin.com/*",
+        "https://douyin.com/*"
+      ],
+      "exclude_matches": [
+        "https://*/message*",
+        "https://*/chat/*",
+        "https://*/im/*",
+        "https://*/live/*"
+      ],
+      "js": [
+        "bridge.js",
+        "watch.js",
+        "mp4.js",
+        "douyin.js",
+        "pictures.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.xiaohongshu.com/*",
+        "https://xiaohongshu.com/*"
+      ],
+      "exclude_matches": [
+        "https://*/message*",
+        "https://*/chat/*",
+        "https://*/im/*"
+      ],
+      "js": [
+        "bridge.js",
+        "watch.js",
+        "links.js",
+        "red.js",
+        "pictures.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://bilibili.com/*",
+        "https://www.bilibili.com/*",
+        "https://t.bilibili.com/*",
+        "https://space.bilibili.com/*",
+        "https://m.bilibili.com/*",
+        "https://*.pinterest.com/*"
+      ],
+      "exclude_matches": [
+        "https://*/messages*",
+        "https://*/inbox*",
+        "https://*/settings*",
+        "https://*/conversation*"
+      ],
+      "js": [
+        "bridge.js",
+        "watch.js",
+        "sources.js",
+        "extra.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "拾帧 · 采集设置",
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "optional_permissions": [
+    "nativeMessaging"
+  ]
+}

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>拾帧 · 保存到本地</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script defer src="settings.js"></script>
+    <script defer src="local.js"></script>
+    <script defer src="location.js"></script>
+  </head>
+  <body class="picker">
+    <main>
+      <img src="mark.svg" width="46" alt="" />
+      <h1 id="title">保存到本地</h1>
+      <p>选择一个专门存放素材的目录。只保存媒体文件，重名自动编号。可在扩展中切回 Eagle。</p>
+      <button type="button" id="choose">选择文件夹</button>
+      <p id="result" role="status"></p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>拾帧 · 采集工作台</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script defer src="settings.js"></script>
+    <script defer src="popup.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="mark.svg" width="38" height="38" alt="" />
+        <h1>拾帧</h1>
+        <small>1.4.0</small>
+      </div>
+      <button id="status" type="button" aria-label="重新检测 Eagle 和素材库" title="重新检测 Eagle 和素材库">
+        <i></i><span id="connection">检测中</span
+        ><svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14 0l1 3M4 13l1 3a8 8 0 0 0 14 0" />
+        </svg>
+      </button>
+    </header>
+    <nav aria-label="工作台">
+      <button type="button" id="config" aria-pressed="true">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+          <circle cx="9" cy="7" r="2.5" />
+          <circle cx="15" cy="17" r="2.5" /></svg
+        >采集设置
+      </button>
+      <button type="button" id="tasks" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M3 6h3m4 0h11M3 12h3m4 0h11M3 18h3m4 0h11" /></svg
+        >任务中心<span id="badge" hidden></span>
+      </button>
+      <button type="button" id="upgrade" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 16V3m-5 5 5-5 5 5M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4" /></svg
+        >更新<i hidden id="newVersion"></i>
+      </button>
+    </nav>
+    <main>
+      <div role="alert" id="problem" hidden></div>
+      <fieldset disabled id="settings" aria-label="采集设置">
+        <div class="platforms" role="group" aria-label="分别设置各平台">
+          <button type="button" data-site="dy" aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                fill="currentColor"
+                stroke="none"
+                d="M14 2h3a5 5 0 0 0 5 5v3.6a9 9 0 0 1-5-1.5v6.1a6.7 6.7 0 1 1-8-6.6v3.7a3.15 3.15 0 1 0 4.35 2.9V2Z"
+              /></svg
+            >抖音
+          </button>
+          <button type="button" data-site="red">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="4" y="3" width="16" height="18" rx="4" />
+              <path d="M8 3v18m4-12h4m-4 4h2" /></svg
+            >小红书
+          </button>
+          <button type="button" data-site="x" aria-label="X">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 3h5l13 18h-5zM4 21l6.4-7.7M14 10l6-7" />
+            </svg>
+          </button>
+          <button type="button" data-site="bili" aria-label="哔哩哔哩" title="哔哩哔哩">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="2" y="6" width="20" height="15" rx="4" />
+              <path d="m7 2 4 4m6-4-4 4M8 12v3m8-3v3" /></svg
+            >B站
+          </button>
+          <button type="button" data-site="pin" title="Pinterest" aria-label="Pinterest">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <path d="m9 21 3-11m-4 3c-3-7 10-10 9-2-.2 5-5 6-6 2" /></svg
+            >Pin
+          </button>
+        </div>
+        <div class="heading"><label for="folder">保存位置</label><span id="library"></span></div>
+        <div class="field">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18"
+            /></svg
+          ><select id="folder" disabled>
+            <option>正在连接…</option>
+          </select>
+        </div>
+        <div id="folderEditor" hidden>
+          <label for="folderName" id="parentName">新建 Eagle 文件夹</label>
+          <div class="row">
+            <input
+              type="text"
+              maxlength="64"
+              autocomplete="off"
+              id="folderName"
+              placeholder="输入文件夹名称"
+            /><button type="button" id="folderCancel">取消</button
+            ><button type="button" id="folderSave">新建</button>
+          </div>
+        </div>
+        <div class="heading" id="tagHeading"><label for="tags">附加标签</label><span>用逗号分隔</span></div>
+        <div class="field">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16M3 16h16M10 3 6 21M18 3l-4 18" /></svg
+          ><input id="tags" type="text" autocomplete="off" maxlength="160" placeholder="构图，配色，灵感" />
+        </div>
+        <div class="row">
+          <label for="naming">文件命名</label
+          ><select id="naming">
+            <option value="title">标题优先</option>
+            <option value="author">作者优先</option>
+            <option value="id">仅作品编号</option>
+          </select>
+        </div>
+        <div class="row">
+          <span id="quality-title">采集画质</span>
+          <div class="seg" role="group" aria-labelledby="quality-title">
+            <button type="button" data-quality="page">页面版本</button
+            ><button type="button" data-quality="max">最高可用</button>
+          </div>
+        </div>
+        <p id="qualityHint"></p>
+        <div id="xOptions" hidden>
+          <div class="row">
+            <label for="gif">动图格式</label
+            ><select id="gif">
+              <option value="gif">转为 GIF</option>
+              <option value="mp4">原始 MP4</option>
+            </select>
+          </div>
+          <label class="row">显示静态图采集按钮<input type="checkbox" id="xPhotos" role="switch" /></label>
+          <label class="row">用浏览器中转视频<input type="checkbox" id="relay" role="switch" /></label>
+        </div>
+        <div class="privacy">
+          <label class="row"
+            >在备注中保留媒体直链<input
+              id="links"
+              type="checkbox"
+              role="switch"
+              aria-describedby="privacyHint"
+          /></label>
+          <p id="privacyHint">对所有平台生效。关闭后仍保留来源网页。</p>
+        </div>
+      </fieldset>
+      <section id="history" hidden aria-label="采集任务">
+        <div class="toolbar">
+          <label for="filter" class="sr">筛选任务</label
+          ><select id="filter">
+            <option value="all">全部任务</option>
+            <option value="failed">待处理</option>
+            <option value="busy">进行中</option>
+            <option value="ok">已完成</option></select
+          ><button type="button" id="clear">清空记录</button>
+        </div>
+        <div id="confirm" hidden>
+          <p>会同时清除续采进度，已保存的素材不受影响。</p>
+          <button type="button" id="cancel">取消</button><button type="button" id="erase">确认清空</button>
+        </div>
+        <div id="jobs"></div>
+      </section>
+      <section id="updates" aria-label="版本更新" hidden>
+        <div class="version">
+          <img src="mark.svg" alt="" width="54" />
+          <h2>拾帧 <small>1.4.0</small></h2>
+          <p id="updateStatus" role="status">从 GitHub 检查最新稳定版</p>
+          <div class="updateButtons">
+            <button type="button" id="checkUpdates">检查更新</button
+            ><button id="applyUpdate" hidden type="button">立即更新</button>
+          </div>
+        </div>
+        <label class="row">自动安装签名更新<input id="autoUpdate" type="checkbox" role="switch" /></label>
+        <p>默认关闭。启用前请先安装本地更新助手。每 12 小时检查一次，采集期间跳过，新增权限需手动确认。</p>
+        <div class="identity">
+          <label for="extensionID">助手绑定 ID</label><input readonly id="extensionID" type="text" /><button
+            type="button"
+            id="copyID"
+          >
+            复制
+          </button>
+        </div>
+        <div class="row">
+          <a target="_blank" rel="noreferrer" href="https://github.com/Elys1an-Y1san/Shizhen-Eagle#updates"
+            >助手设置指南 ↗</a
+          ><a
+            target="_blank"
+            rel="noreferrer"
+            href="https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest"
+            >下载新版 ↗</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer><span id="scope">平台独立设置</span><span role="status" id="saved">自动保存</span></footer>
+  </body>
+</html>
