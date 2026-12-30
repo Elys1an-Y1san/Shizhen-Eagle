@@ -141,7 +141,13 @@ function quality() {
   first.textContent = x ? '优先 720p' : '页面版本'
   for (const b of document.querySelectorAll('[data-quality]'))
     b.setAttribute('aria-pressed', String(b.dataset.quality === opts[site].quality))
-  if (site === 'pin' || site === 'bili') {
+  if (site === 'bili') {
+    $('qualityHint').textContent = maximum
+      ? '优先原图与最高可用画质，分轨视频自动合并。'
+      : '跟随页面画质，分轨视频自动合并。长视频可点「下载 MP4」。'
+    return
+  }
+  if (site === 'pin') {
     $('qualityHint').textContent = maximum
       ? '优先读取原图，视频仅接收完整 MP4。'
       : '保留页面图片，可保存封面、当前帧或完整 MP4。'

@@ -90,6 +90,20 @@ const LocalFiles = (() => {
     }[type]
     if (!ext || (kind === '视频' && ext !== 'mp4') || (!['视频', 'GIF'].includes(kind) && ext === 'mp4'))
       throw Error('文件格式与采集类型不符')
+    return write(h, blob, meta, ext)
+  }
+  async function saveMP4(target, blob, meta) {
+    if (!is(target.folder) || target.folder !== target.library) throw Error('目标文件夹已变更')
+    if (
+      blob.type !== 'video/mp4' ||
+      blob.size < 32 ||
+      blob.size > 2048 * 1024 * 1024 ||
+      (await blob.slice(4, 8).text()) !== 'ftyp'
+    )
+      throw Error('合并视频文件无效')
+    return write(await directory(target.folder), blob, meta, 'mp4')
+  }
+  async function write(h, blob, meta, ext) {
     const stem =
       Array.from(meta.name.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').trim())
         .slice(0, 60)
@@ -117,5 +131,5 @@ const LocalFiles = (() => {
       throw Error('重名文件过多，请更换目录')
     })
   }
-  return { is, entry, choose, library, save }
+  return { is, entry, choose, library, save, saveMP4 }
 })()

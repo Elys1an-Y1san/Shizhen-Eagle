@@ -224,6 +224,7 @@
         b.textContent = '采集中…'
         hint('')
         const mark = crypto.randomUUID()
+        let unlisten
         try {
           if (!Bridge.api()) throw Error('请刷新页面')
           const now = identify(el)
@@ -276,6 +277,17 @@
             if (!res?.ok) throw Error(res?.error || '未收到确认')
             b.textContent = res.label
           } else {
+            if (!pin && (mode === 'video' || mode === 'download')) {
+              b.textContent = '识别中…'
+              unlisten = Bridge.listen((msg) => {
+                if (msg.type === 'bili-progress' && msg.mark === mark)
+                  b.textContent = msg.label.includes('合并')
+                    ? '合并中…'
+                    : msg.label.includes('保存') || msg.label.includes('写入') || msg.label.includes('发送')
+                      ? '保存中…'
+                      : '采集中…'
+              })
+            }
             el.setAttribute('data-sz-media', mark)
             const res = await chrome.runtime.sendMessage({
               type: 'extra-save',
@@ -292,6 +304,9 @@
           b.textContent = '点击重试'
           hint(Bridge.error(err))
         } finally {
+          try {
+            unlisten?.()
+          } catch {}
           el.removeAttribute('data-sz-media')
           busy = false
           for (const x of bar.children) x.disabled = false
@@ -313,6 +328,7 @@
     }
     if (video) {
       button('video', '收视频')
+      if (!pin && heading && /^\/video\//.test(location.pathname)) button('download', '下载 MP4')
       if (data.img) button('cover', '收封面')
       button('frame', '收当前帧')
     } else if (!pin && post.id.match(/^(BV|av)/i)) button('cover', '收封面')

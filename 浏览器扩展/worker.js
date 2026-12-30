@@ -253,6 +253,10 @@ async function deliver(plan, item, job, ctx, progress) {
     file = url,
     notice = '',
     format = ''
+  if (platform === 'bili' && mode === 'download') {
+    await mergedClip(plan, ctx.tabId, progress)
+    return { format: 'MP4', notice: '请在浏览器下载列表中确认进度' }
+  }
   if (mode === 'frame') {
     file = item.frame
     url = null
@@ -270,6 +274,14 @@ async function deliver(plan, item, job, ctx, progress) {
       e.readFailure = true
       throw e
     }
+  } else if (platform === 'bili' && plan.dash) {
+    file = await mergedClip(plan, ctx.tabId, progress)
+    format = 'MP4'
+    notice = plan.dash.lower
+      ? '为适应文件大小上限，已使用较低画质'
+      : plan.dash.audio.length
+        ? '已合并音视频'
+        : '页面未提供音轨，已保存无声视频'
   } else if (['bili', 'pin'].includes(platform)) {
     await progress('检查视频…')
     file = await directClip(url, platform)
@@ -322,7 +334,8 @@ async function deliver(plan, item, job, ctx, progress) {
   }
   if (mode === 'video') await progress(LocalFiles.is(target.folder) ? '写入本地文件夹…' : '发送给 Eagle…')
   if (LocalFiles.is(target.folder)) {
-    await LocalFiles.save(target, file, meta, kind)
+    if (file instanceof Blob && plan.dash) await LocalFiles.saveMP4(target, file, meta)
+    else await LocalFiles.save(target, file, meta, kind)
     return { notice, format }
   }
   Eagle.verify(await Eagle.library(), target)

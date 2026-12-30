@@ -26,8 +26,8 @@ const sources = {
     'Bilibili',
     'https://www.bilibili.com/',
     '收当前帧',
-    '在喜欢的画面暂停，点视频标题旁的「收当前帧」。网页全屏或全屏时按钮会隐藏，退出后即可使用。',
-    'Pause and click 收当前帧 beside the video title. Exit web fullscreen or native fullscreen to see the buttons.',
+    '退出全屏，在标题旁点「收当前帧」。选「收视频」保存到设置的位置，选「下载 MP4」通过浏览器下载。',
+    'Exit fullscreen and click 收当前帧 beside the title. 收视频 saves to your configured destination. 下载 MP4 uses the browser’s downloads.',
   ],
   pin: [
     'Pinterest',

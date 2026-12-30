@@ -217,3 +217,26 @@ test('X 备用来源限定同一媒体，拒绝分片、其他帖子的视频和
     /多段视频/,
   )
 })
+
+test('B 站分轨只接受当前分 P 的视频和音频，拒绝其他来源与错配音轨', () => {
+  const run = load(['sources', 'extra-worker'])
+  run(`const base='https://cdn.bilivideo.com/upgcxcode/01/02/555/555-1-'
+    const video=base+'30080.m4s?token=sample',audio=base+'30280.m4s'
+    const info={cid:'555',quality:32,duration:60,video:[
+      {id:80,codec:'avc1.640033',urls:[video]},
+      {id:32,codec:'avc1.640033',urls:[base+'30032.m4s']}
+    ],audio:[{id:30280,codec:'mp4a.40.2',urls:[audio]}]}`)
+  assert.match(run("biliTracks(info,'page',true).video[0]"), /30032/)
+  assert.match(run("biliTracks(info,'max',true).video[0]"), /30080/)
+  assert.equal(run("Sources.biliTrack(audio,'555','video')"), '')
+  assert.equal(run("Sources.biliTrack(video,'556','video')"), '')
+  assert.equal(
+    run("Sources.biliTrack(video.replace('bilivideo.com','bilivideo.com.example.org'),'555','video')"),
+    '',
+  )
+  assert.equal(run("Sources.biliTrack(video.replace('https:', 'http:'),'555','video')"), '')
+  assert.throws(
+    () => run("biliTracks({...info,audio:[{id:30280,codec:'mp4a',urls:[video]}]},'max',true)"),
+    /音轨/,
+  )
+})

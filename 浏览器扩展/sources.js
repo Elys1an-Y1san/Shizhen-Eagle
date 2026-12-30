@@ -75,6 +75,27 @@ const Sources = (() => {
       return ''
     }
   }
+  function biliTrack(raw, cid, kind) {
+    if (typeof raw !== 'string' || raw.length > 8192 || !/^\d{1,24}$/.test(cid)) return ''
+    try {
+      const u = new URL(raw.startsWith('//') ? 'https:' + raw : raw)
+      if (
+        u.protocol !== 'https:' ||
+        u.port ||
+        u.username ||
+        u.password ||
+        u.hash ||
+        !/^(?:[a-z0-9-]+\.)+bilivideo\.(?:com|cn)$/.test(u.hostname)
+      )
+        return ''
+      const match = u.pathname.match(/\/(\d+)\/(\d+)-\d+-(\d+)(?:-[\w-]+)?\.m4s$/)
+      if (!match || match[1] !== cid || match[2] !== cid || /^302/.test(match[3]) !== (kind === 'audio'))
+        return ''
+      return u.href
+    } catch {
+      return ''
+    }
+  }
   function original(url, platform) {
     const u = new URL(url)
     u.pathname =
@@ -104,5 +125,5 @@ const Sources = (() => {
       items: [{ i: 0, id, url, fallback }],
     }
   }
-  return { site, source, media, original, plan }
+  return { site, source, media, original, plan, biliTrack }
 })()

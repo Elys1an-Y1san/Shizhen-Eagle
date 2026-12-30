@@ -504,6 +504,161 @@ async function main() {
     assert.equal(await p.locator('.shizhen-extra').count(), 1)
     console.log('PASS B 站标题栏、长标题、网页全屏、原生全屏和单页切换')
     console.log('PASS 两个新平台完整 MP4 和分 P 来源')
+    // Generate two separate fragmented inputs. No platform media or login is needed.
+    const { execFileSync } = require('node:child_process')
+    const fragment = (name, source, codec) => {
+      const file = path.join(tmp, name + '.m4s')
+      execFileSync('ffmpeg', [
+        '-loglevel',
+        'error',
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        source,
+        '-t',
+        '3',
+        '-c',
+        codec,
+        '-movflags',
+        '+empty_moov+default_base_moof+global_sidx',
+        '-frag_duration',
+        '1000000',
+        '-f',
+        'mp4',
+        file,
+      ])
+      return fs.readFileSync(file)
+    }
+    const videoPart = fragment('video', 'testsrc2=s=96x64:r=24', 'libx264')
+    const audioPart = fragment('audio', 'anullsrc=r=44100:cl=stereo', 'aac')
+    const playURL = 'https://api.bilibili.com/x/player/wbi/playurl?bvid=BV987xyz&cid=555'
+    const trackURL = 'https://test.bilivideo.com/upgcxcode/12/34/555/555-1-'
+    const testDash = {
+      video: [
+        {
+          id: 80,
+          codecs: 'avc1.640033',
+          baseUrl: trackURL + '30080.m4s?expired',
+          backupUrl: [trackURL + '30080.m4s'],
+        },
+      ],
+      audio: [{ id: 30280, codecs: 'mp4a.40.2', base_url: trackURL + '30280.m4s' }],
+    }
+    let partial = false
+    const requested = []
+    await p.route(playURL, (r) =>
+      r.fulfill({
+        headers: {
+          'Access-Control-Allow-Origin': 'https://www.bilibili.com',
+          'Access-Control-Allow-Credentials': 'true',
+        },
+        json: { code: 0, data: { quality: 80, dash: testDash } },
+      }),
+    )
+    await p.route('https://test.bilivideo.com/**', (r) => {
+      const u = r.request().url()
+      requested.push(u)
+      const isAudio = u.includes('30280')
+      return r.fulfill({
+        status: u.endsWith('?expired') ? 403 : partial && isAudio ? 206 : 200,
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        contentType: 'video/mp4',
+        body: isAudio ? audioPart : videoPart,
+      })
+    })
+    html =
+      '<h1 class="video-title">分轨测试</h1><div class="bpx-player-container"><video style="width:320px;height:180px"></video></div>'
+    await p.goto('https://www.bilibili.com/video/BV987xyz/?p=2')
+    await p.evaluate(async (url) => {
+      window.__INITIAL_STATE__ = {
+        videoData: {
+          bvid: 'BV987xyz',
+          cid: 111,
+          pages: [
+            { cid: 111, page: 1 },
+            { cid: 555, page: 2, duration: 3 },
+          ],
+        },
+      }
+      await (await fetch(url, { credentials: 'include' })).json()
+    }, playURL)
+    await bar.waitFor()
+    const capture = async (offset) => {
+      const box = await bar.boundingBox()
+      await p.mouse.click(box.x + offset, box.y + 13)
+    }
+    const beforeDash = (await receipts()).length
+    await capture(20)
+    await wait(async () => (await receipts()).length === beforeDash + 1)
+    const row = (await receipts()).at(-1)
+    assert.equal(row.website, 'https://www.bilibili.com/video/BV987xyz/?p=2')
+    assert.doesNotMatch(row.annotation, /m4s|playurl/)
+    assert.ok(requested.some((u) => u.endsWith('?expired')) && requested.some((u) => u.endsWith('30080.m4s')))
+    const verifyMovie = (file) => {
+      const streams = JSON.parse(
+        execFileSync('ffprobe', [
+          '-v',
+          'error',
+          '-show_entries',
+          'stream=codec_name,duration',
+          '-of',
+          'json',
+          file,
+        ]),
+      ).streams
+      assert.deepEqual(streams.map((s) => s.codec_name).sort(), ['aac', 'h264'])
+      assert.ok(streams.every((s) => Math.abs(Number(s.duration) - 3) < 0.1))
+      execFileSync('ffmpeg', ['-v', 'error', '-xerror', '-i', file, '-f', 'null', '-'])
+    }
+    const merged = path.join(tmp, 'merged.mp4')
+    fs.writeFileSync(merged, Buffer.from(row.url.split(',')[1], 'base64'))
+    verifyMovie(merged)
+    console.log('PASS B 站分 P、失效线路回退、双轨 MP4 完整解码及 Eagle 请求')
+    await p.waitForTimeout(300)
+    const onDownload = p.waitForEvent('download', { timeout: 6000 })
+    await capture(94)
+    const downloaded = await onDownload
+    assert.match(downloaded.suggestedFilename(), /\.mp4$/)
+    verifyMovie(await downloaded.path())
+    assert.equal((await receipts()).length, beforeDash + 1)
+    console.log('PASS B 站从标题栏直接下载 MP4，无重复入库')
+    const localId = await sw.evaluate(async () => {
+      const dir = await (
+        await navigator.storage.getDirectory()
+      ).getDirectoryHandle('bili-test', { create: true })
+      const id = 'local:' + crypto.randomUUID()
+      await LocalFiles.entry(id, dir)
+      await chrome.storage.local.set({ bili: { folder: id } })
+      return id
+    })
+    await p.waitForTimeout(200)
+    await capture(20)
+    await wait(async () => (await rows()).some((j) => j.library === localId && j.state === 'ok'))
+    const saved = await sw.evaluate(async (id) => {
+      const folder = await LocalFiles.entry(id)
+      for await (const handle of folder.values()) return (await handle.getFile()).size
+    }, localId)
+    assert.equal(saved, fs.statSync(merged).size)
+    partial = true
+    await p.waitForTimeout(200)
+    await capture(94)
+    await wait(async () =>
+      (await rows()).some((j) => j.mode === 'download' && j.state === 'failed' && j.error.includes('音频')),
+    )
+    assert.equal((await receipts()).length, beforeDash + 1)
+    console.log('PASS B 站合并后保存至本地，音频只返回部分内容时拒绝导出')
+    await p.route('https://v.bilivideo.com/direct.mp4', (r) =>
+      r.fulfill({ contentType: 'video/mp4', headers: { 'Access-Control-Allow-Origin': '*' }, body: mp4 }),
+    )
+    html =
+      '<h1 class="video-title">直链</h1><div class="bpx-player-container"><video style="width:320px;height:180px" src="https://v.bilivideo.com/direct.mp4"></video></div>'
+    await p.goto('https://www.bilibili.com/video/BV987direct/')
+    await bar.waitFor()
+    const directDownload = p.waitForEvent('download', { timeout: 5000 })
+    await capture(94)
+    assert.deepEqual(fs.readFileSync(await (await directDownload).path()), mp4)
+    console.log('PASS B 站标题栏下载独立 MP4 保留原文件')
     await p.route('https://v.pinimg.com/**', (r) =>
       r.fulfill({ contentType: 'video/mp4', headers: { 'Access-Control-Allow-Origin': '*' }, body: mp4 }),
     )

@@ -24,24 +24,24 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 | --- | --- |
 | 抖音 · 小红书 | 当前图、整组图文、视频 |
 | X | 视频、GIF、静态图 |
-| 哔哩哔哩 | 封面、动态图片、当前帧、直链视频 |
+| 哔哩哔哩 | 封面、动态图片、当前帧、直链视频、分轨合并及 MP4 下载 |
 | Pinterest | 图片、当前帧、直链视频 |
 
 **任务中心** 显示最近 40 条记录。整组采集遇到失效图片时可先保存其他图片，稍后回到原作补采。切换素材库后，请先点右上角重新检测。
 
-**[1.4.4](#changelog)**　修复 B 站顶部导航消失和深色模式下采集按钮难以辨认的问题。更新后请刷新已打开的 B 站页面。
+**[1.4.5](#changelog)**　B 站新增分轨合并。点标题旁的「收视频」存到原来的位置，或点「下载 MP4」直接交给浏览器下载。
 
 <br clear="all">
 
 <a id="install"></a>
 ## 安装教程
 
-**已经装了 1.4.1 至 1.4.3？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
+**已经装了 1.4.1 至 1.4.4？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
 
-1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.4.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
+1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.5.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
 2. **打开扩展管理页**　按下表复制对应地址，粘贴到浏览器地址栏并回车。
 3. **加载目录**　打开「开发者模式」或「开发人员模式」，点「加载已解压的扩展程序」或「加载解压缩的扩展」。选择 **浏览器扩展** 这一层，里面直接能看到 `manifest.json`。不要选 ZIP 或外层的 Shizhen-Eagle 文件夹。
-4. **确认启用**　看到拾帧 1.4.4 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
+4. **确认启用**　看到拾帧 1.4.5 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
 
 | 浏览器 | 粘贴到地址栏 |
 | --- | --- |
@@ -76,8 +76,8 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 ### 采集范围与隐私
 
-- X 静态图按钮需要在设置中开启。B 站和 Pinterest 视频需页面提供可访问的独立 MP4，不合并 DASH 音视频或 HLS 分片。当前帧受播放器跨域和内容保护限制。
-- 本地模式仅写入媒体文件，单个文件上限 256 MiB，重名自动编号。标签和备注用于 Eagle。若目录授权失效，重新选择原文件夹。
+- X 静态图按钮需要在设置中开启。Pinterest 需独立 MP4。B 站支持普通 MP4 和可读取的 DASH 视频与 AAC 音轨。仅在点选后读取该分 P 的播放信息，音视频在浏览器内合并，请保持原页打开。不支持受保护内容、试看、直播或 HLS。当前帧受播放器跨域和内容保护限制。
+- B 站分轨合并到本地或直接下载上限 2 GiB，合并后中转到 Eagle 上限 96 MiB。其他本地保存上限 256 MiB，重名自动编号。标签和备注用于 Eagle。若目录授权失效，重新选择原文件夹。
 - 设置和任务记录保存在当前浏览器。重试所用的媒体地址临时保存在浏览器会话内。关闭「在备注中保留媒体直链」仍会保留来源网页。清空记录也会清除断点。
 - 扩展在支持的网站注入采集控件，读取相关媒体域名，使用本机 Eagle 接口或授权文件夹。更新检查访问 GitHub，采集设置和历史不会随检查发送。只采集你有权保存的素材。
 
@@ -103,7 +103,7 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 | --- | --- |
 | Douyin and Xiaohongshu | Single images, galleries and videos |
 | X | Videos, GIFs and optional still images |
-| Bilibili | Covers, post images, video frames and direct MP4 files |
+| Bilibili | Covers, post images, frames, direct MP4 and DASH video with AAC audio |
 | Pinterest | Images, video frames and direct MP4 files |
 
 ### Install or upgrade
@@ -125,7 +125,7 @@ If the manifest is missing, select the inner **浏览器扩展** folder containi
 
 ### Limits and privacy
 
-Bilibili and Pinterest require a direct MP4 for video capture. Split DASH streams, HLS playlists and protected playback are unsupported. Frame capture depends on browser access to the video. Local saves are limited to 256 MiB per file. Name collisions get numbered suffixes. Only Eagle receives tags and notes.
+On Bilibili, play the selected part and use **收视频** to save to your configured destination or **下载 MP4** to download directly. The extension reads playback information for that part on click and combines compatible DASH video and AAC audio in your browser. Keep the tab open. Merged downloads and local saves are capped at 2 GiB. Eagle transfers of merged files are capped at 96 MiB. Pinterest requires a direct MP4. HLS, live streams, previews and protected playback are unsupported. Frame capture depends on browser access to the video. Other local saves are limited to 256 MiB per file. Name collisions get numbered suffixes. Only Eagle receives tags and notes.
 
 Settings and the latest 40 jobs stay in the browser. Retry URLs use session storage. Disabling direct links in notes keeps the source page. Clearing history clears checkpoints. The extension accesses supported websites, their media hosts, the local Eagle API and user-selected directories. Update checks contact GitHub without sending your capture history.
 
@@ -139,6 +139,22 @@ No additional software is needed. Upgrades from 1.4.0 or earlier require one man
 
 <a id="changelog"></a>
 ## 更新日志 · Changelog
+
+### 1.4.5 · B 站音画合并与直接下载
+
+- **收视频**　现在支持将当前分 P 的普通 DASH 视频轨与 AAC 音轨在浏览器内合并为 MP4，保存到原来设置的 Eagle 或本地文件夹。独立 MP4 仍可采集。
+- **下载 MP4**　新按钮位于视频标题旁。直接使用浏览器下载，无需打开 Eagle，也不会更改默认保存位置。请保持原视频页打开，完成后到浏览器下载列表确认。
+- **适用范围**　仅使用当前页面提供且允许读取的清晰度与轨道。优先尝试同一轨道的备用来源。音视频时长不符或音轨读取失败时停止。暂不支持加密、试看、直播或 HLS。
+- **大小限制**　拾帧为合并后发送到 Eagle 的文件设置了 96 MiB 中转上限，可能改用较低画质。长视频建议用「下载 MP4」或本地文件夹，分轨合并上限为 2 GiB。实际可处理大小还取决于浏览器资源。
+- **更新后**　刷新已打开的 B 站页面，再播放要保存的分 P。无需安装额外工具，无新增权限。
+
+### 1.4.5 · Bilibili MP4 downloads
+
+- **收视频** combines supported DASH video and AAC audio from the selected part into an MP4 in your browser. The original Eagle or local folder destination is preserved. Direct MP4 capture remains available.
+- **下载 MP4** starts a browser download without Eagle or a settings change. Keep the video tab open and confirm completion in the browser's download list.
+- Only accessible page-provided tracks are used. Failed reads can retry a mirror of the same track. The extension stops on missing audio data or mismatched durations. Encrypted media, previews, live streams and HLS are unsupported.
+- The extension caps merged Eagle transfers at 96 MiB and may select a smaller rendition. For longer clips use browser download or a local folder. The merge limit is 2 GiB, subject to available browser resources.
+- Refresh existing Bilibili tabs after updating. No additional software or new permissions are required.
 
 ### 1.4.4 · B 站顶部导航与深色模式
 
@@ -168,7 +184,15 @@ No additional software is needed. Upgrades from 1.4.0 or earlier require one man
 
 ### Development
 
-Use Node.js 20+ and Playwright with Chromium installed. Browser tests use simulated sites, an isolated browser profile, a silent MP4 fixture and a mock Eagle API.
+Use Node.js 20+, Playwright with Chromium and, for the browser tests only, FFmpeg with libx264 and ffprobe. Tests use simulated sites, an isolated browser profile, generated media and a mock Eagle API.
+
+The optional Bilibili merger loads the bundled `浏览器扩展/mux.js` locally. It contains selected exports of [Mediabunny 1.66.8](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) by Vanilagy and contributors ([MPL 2.0](https://mozilla.org/MPL/2.0/)). To rebuild it in a temporary directory, install `mediabunny@1.66.8` and `esbuild@0.28.2`, then run the following command and copy the resulting file into the extension.
+
+```sh
+echo "export {Input,BlobSource,Mp4InputFormat,EncodedPacketSink,EncodedVideoPacketSource,EncodedAudioPacketSource,Output,Mp4OutputFormat,StreamTarget} from 'mediabunny'" | ./node_modules/.bin/esbuild --bundle --format=iife --global-name=ShizhenMP4 --platform=browser --target=chrome116 --minify --legal-comments=eof --banner:js='/*! Mediabunny 1.66.8 | MPL-2.0 | https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz */' --outfile=mux.js
+```
+
+Run tests from the repository root.
 
 ```sh
 node --test tests/core.cjs

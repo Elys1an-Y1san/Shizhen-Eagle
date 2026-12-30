@@ -35,6 +35,7 @@ const Tasks = (() => {
   }
   async function run(plan, ctx, previous = null) {
     const { platform, id, kind, mode, items, opts } = plan
+    const download = platform === 'bili' && mode === 'download'
     const group = JSON.stringify([
       platform,
       id,
@@ -86,19 +87,25 @@ const Tasks = (() => {
     }
     try {
       await save('busy', {
-        label: LocalFiles.is(opts.folder) ? '检查本地文件夹…' : '连接 Eagle…',
+        label: download ? '准备下载…' : LocalFiles.is(opts.folder) ? '检查本地文件夹…' : '连接 Eagle…',
         error: '',
         failed: [],
       })
       await ctx.progress(job.label)
       await session.set({ [cache(uid)]: plan }).catch(() => session.remove(cache(uid)))
-      const library = LocalFiles.is(opts.folder)
-        ? await LocalFiles.library(opts.folder)
-        : await Eagle.library()
-      if (!job.library) job.library = library.key
-      Eagle.verify(library, job)
-      job.libraryName = library.name
-      job.destination = library.list.find((f) => f.id === opts.folder)?.name || '未分类'
+      if (download) {
+        job.library = 'browser'
+        job.libraryName = '浏览器'
+        job.destination = '下载'
+      } else {
+        const library = LocalFiles.is(opts.folder)
+          ? await LocalFiles.library(opts.folder)
+          : await Eagle.library()
+        if (!job.library) job.library = library.key
+        Eagle.verify(library, job)
+        job.libraryName = library.name
+        job.destination = library.list.find((f) => f.id === opts.folder)?.name || '未分类'
+      }
       const rows = await list()
       const ttl = platform === 'x' && mode === 'video' ? 9000 : 120000
       const ids = await Promise.all(items.map((it) => fingerprint(String(it.id))))
@@ -108,7 +115,7 @@ const Tasks = (() => {
       for (const old of rows) {
         if (old.uid === uid || old.group !== group || old.library !== job.library) continue
         const partial = old.mode === 'all' && old.state !== 'ok' && mode === 'all'
-        if (Date.now() - old.time < (partial ? 7 * 86400000 : ttl))
+        if (!download && Date.now() - old.time < (partial ? 7 * 86400000 : ttl))
           for (const token of old.done) seen.add(token)
       }
       const skipped = ids.filter((token) => seen.has(token) || job.done.includes(token))
@@ -144,7 +151,13 @@ const Tasks = (() => {
         throw Error(msg + job.error)
       }
       const action = LocalFiles.is(opts.folder) ? '已保存' : '已发送'
-      const label = sent ? (format ? action + ' · ' + format : action + ' ' + sent + ' 张') : '刚刚' + action
+      const label = download
+        ? '已请求下载'
+        : sent
+          ? format
+            ? action + ' · ' + format
+            : action + ' ' + sent + ' 张'
+          : '刚刚' + action
       await save('ok', { label, skipped: skipped.length, format })
       await session.remove(cache(uid)).catch(() => {})
       // A fresh page capture can resolve an older interrupted gallery.
