@@ -29,19 +29,21 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 **任务中心** 显示最近 40 条记录。整组采集遇到失效图片时可先保存其他图片，稍后回到原作补采。切换素材库后，请先点右上角重新检测。
 
-**[1.5.0](#changelog)**　视频与图片可分别选画质，任务中心显示下载进度并可批量重试。弹窗底部新增「快捷键」和「采集诊断」。
+**[1.5.1](#changelog)**　点平台图标，选保存位置，再试一次采集。新版三步引导和任务详情支持键盘操作与减弱动态效果。
+
+**1.5.0**　视频与图片可分别选画质，任务中心显示下载进度并可批量重试。弹窗底部新增「快捷键」和「采集诊断」。
 
 <br clear="all">
 
 <a id="install"></a>
 ## 安装教程
 
-**已经装了 1.4.1 至 1.4.5？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
+**已经装了 1.4.1 至 1.5.0？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
 
-1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.5.0.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
+1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.5.1.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
 2. **打开扩展管理页**　按下表复制对应地址，粘贴到浏览器地址栏并回车。
 3. **加载目录**　打开「开发者模式」或「开发人员模式」，点「加载已解压的扩展程序」或「加载解压缩的扩展」。选择 **浏览器扩展** 这一层，里面直接能看到 `manifest.json`。不要选 ZIP 或外层的 Shizhen-Eagle 文件夹。
-4. **确认启用**　看到拾帧 1.5.0 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
+4. **确认启用**　看到拾帧 1.5.1 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
 
 | 浏览器 | 粘贴到地址栏 |
 | --- | --- |
@@ -55,7 +57,7 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 首次安装会打开引导页。可以直接跳过，或在弹窗底部点击 **新手引导**。任务中心没有记录时也可以点 **跟着引导采集**。重看不会重置原有设置。
 
-1. **选平台**　例如选择小红书。五个平台可分别设置保存位置，其他平台仍可正常使用。
+1. **选平台**　点击小红书等平台图标，再点「选择保存位置」。点击顶部进度可查看全部步骤。五个平台可分别设置保存位置，其他平台仍可正常使用。
 2. **选保存位置**　打开 Eagle 桌面端和素材库，选择目标文件夹并点「保存并继续」。没有 Eagle 时，选「选择本地文件夹…」，点「选择并保存位置」并允许编辑。请选择专门的素材目录，与插件安装目录分开。此处会保存实际设置。
 3. **试一次**　点「打开小红书」，进入图文笔记，将鼠标移到大图上，点左上角「收当前图」。引导页保留打开时会显示采集结果。在「任务中心」查看来源和位置。本地保存后到指定目录查看，发送给 Eagle 后请到素材库确认。
 
@@ -129,7 +131,7 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 The walkthrough opens once on a fresh install. Select **English** in the upper right. Skip at any time and reopen it with **新手引导** at the bottom of the extension popup. Upgrades do not reopen the walkthrough.
 
-1. Pick a site, for example Xiaohongshu. This sets up one source at a time.
+1. Select a platform icon, then click **Choose destination**. Click the progress indicator to see all three steps. This sets up one source at a time.
 2. Choose an Eagle folder or **Choose a local folder…** and grant access to a dedicated media folder. Keep it separate from the installed extension. The choice is saved when you confirm it.
 3. Open a gallery post, hover over the full-size image and click **收当前图** at the top left. Keep the walkthrough tab open to see the result. Check **任务中心** for the source and destination.
 
@@ -157,6 +159,22 @@ No additional software is needed. Upgrades from 1.4.0 or earlier require one man
 
 <a id="changelog"></a>
 ## 更新日志 · Changelog
+
+### 1.5.1 · 交互动效与新手引导
+
+- **采集设置**　切换平台、图片选项和工作台标签时，选中背景或下划线平滑跟随。连续点击可以中途换向，文字和点击区域保持原位。
+- **任务中心**　已完成任务可展开查看保存位置和采集详情。进度随实收字节更新，网页按钮增加进度线和完成反馈。采集诊断显示检测状态，结果分行出现。
+- **三步引导**　点选平台图标，确认 Eagle 或本地目录，再打开作品试采。顶部可展开步骤。插画随选择展开、归档，只有匹配平台和保存位置的真实新增采集才显示完成。支持中英切换、跳过和重看。
+- **操作与兼容**　保留键盘焦点，响应系统减弱动态效果。无新增权限、外部字体、远程脚本或更新助手。
+- **升级**　已安装 1.4.1 至 1.5.0 的用户可在「更新」中操作，或用 ZIP 覆盖原加载目录后重新加载。不要卸载旧版。升级后点底部「新手引导」查看新界面。
+
+### 1.5.1 · Motion and first capture
+
+- **Popup** — Selection backgrounds and tab underlines follow quick changes without moving text or click targets.
+- **Tasks** — Expand completed items to check their destination and details. Page buttons show a progress line for known lengths and acknowledge completion. Diagnostic results appear as the checks finish.
+- **Three-step setup** — Pick a platform icon, confirm an Eagle or local folder and try a capture. Expand the progress indicator to review the steps. Illustrated prints fold into a folder. Only a new capture matching the selected source and destination completes setup. Switch languages, skip or replay at any time.
+- **Accessibility and compatibility** — Keyboard focus and reduced motion are supported. No new permissions, external fonts, remote scripts or updater app.
+- **Upgrade** — Use 更新 from 1.4.1–1.5.0 or replace the files in the original loaded directory and reload. Keep the current extension installed. Select 新手引导 to replay the new flow.
 
 ### 1.5.0 · 画质选择、下载进度与采集诊断
 

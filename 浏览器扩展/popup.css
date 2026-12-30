@@ -1092,3 +1092,157 @@ article .transfer {
     opacity: 0;
   }
 }
+
+/* Selection motion is on the background only. Text and hit targets stay put. */
+.platforms button:before,
+.seg button:before,
+nav button:after {
+  transition: none;
+}
+#jobs article {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  border-radius: 14px;
+  margin: 9px 1px 1px;
+  padding: 12px 13px;
+  position: relative;
+}
+#jobs .line {
+  align-items: center;
+}
+#jobs .line strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  border-radius: 20px;
+  padding: 3px 8px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+#jobs .line strong:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+#jobs article[data-state='ok'] strong:before {
+  background: transparent;
+  border-radius: 0;
+  width: 7px;
+  height: 4px;
+  border: solid currentColor;
+  border-width: 0 0 1.6px 1.6px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+#jobs article[data-state='busy'] strong {
+  color: var(--orange);
+}
+#jobs .disclose {
+  min-width: 26px;
+  padding: 2px;
+  min-height: 26px;
+  color: var(--secondary);
+  margin-left: -6px;
+}
+.disclose svg {
+  width: 16px;
+}
+.disclose[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.jobDetails {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.jobDetails > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.jobDetails[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+#report[aria-busy='true'] {
+  color: var(--secondary);
+  padding-block: 13px;
+}
+#report[aria-busy='true']:before {
+  content: '';
+  display: inline-block;
+  margin-right: 9px;
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+  background: radial-gradient(circle, var(--orange) 1.65px, transparent 2px) 0 0/5px 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jobDetails {
+    transition:
+      grid-template-rows 230ms var(--ease-out),
+      opacity 180ms ease;
+  }
+  .changed .line strong {
+    animation: stamp 300ms var(--ease-out);
+  }
+  #jobs article[data-state='busy'] strong:before {
+    animation: breathe 1200ms ease-in-out infinite;
+  }
+  #report[aria-busy='true']:before {
+    animation: pixelShift 900ms steps(4) infinite;
+  }
+  #report .row,
+  #choices button,
+  #bindings .row {
+    animation: stepIn 210ms var(--ease-out) backwards;
+  }
+  #sheet :is(.row, button):nth-child(2) {
+    animation-delay: 25ms;
+  }
+  #sheet :is(.row, button):nth-child(3) {
+    animation-delay: 40ms;
+  }
+  #sheet :is(.row, button):nth-child(n + 4) {
+    animation-delay: 55ms;
+  }
+  #sheet :is(.row, button):nth-child(n + 6) {
+    animation-delay: 75ms;
+  }
+  footer button:hover svg {
+    transform: translateY(-1px) rotate(-8deg);
+  }
+  #applyUpdate:not([hidden]),
+  #badge:not([hidden]) {
+    animation: stamp 240ms var(--ease-out);
+  }
+  @keyframes pixelShift {
+    to {
+      background-position: 10px 5px;
+    }
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.48;
+      box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 17%, transparent);
+    }
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+    60% {
+      transform: scale(1.05);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes stepIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}

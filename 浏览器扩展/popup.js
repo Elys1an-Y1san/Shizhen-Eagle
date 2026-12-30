@@ -21,7 +21,10 @@ async function store(change) {
   $('saved').textContent = '正在保存…'
   try {
     await chrome.storage.local.set(change)
-    if (revision === lastSave) $('saved').textContent = '已自动保存'
+    if (revision === lastSave) {
+      $('saved').textContent = '已自动保存'
+      feedback($('saved'))
+    }
   } catch {
     $('saved').textContent = '保存失败'
     error('保存失败，请重新打开设置再试')
@@ -185,6 +188,7 @@ const el = (tag, text, cls) => {
 function openGuide() {
   return chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html#' + site) })
 }
+const expandedJobs = new Set()
 function render() {
   const filter = $('filter').value
   const visible = rows.filter(
@@ -193,6 +197,9 @@ function render() {
   const jobs = $('jobs')
   const before = jobs.scrollTop
   const focus = document.activeElement?.dataset.retry
+  const toggleFocus = document.activeElement?.matches('.disclose')
+    ? document.activeElement.getAttribute('aria-controls')
+    : null
   // During byte updates keep the live progress element, focus and scroll position.
   const signature = (row) =>
     JSON.stringify([
@@ -217,7 +224,7 @@ function render() {
     })
     return
   }
-  const ids = new Set([...jobs.children].map((c) => c.dataset.uid))
+  const prior = new Map([...jobs.children].map((c) => [c.dataset.uid, c.dataset.state]))
   const fragments = document.createDocumentFragment()
   if (!visible.length) {
     const empty = el('div', '', 'empty')
@@ -243,7 +250,8 @@ function render() {
     article.dataset.uid = row.uid
     article.dataset.render = signature(row)
     article.dataset.state = row.state
-    if (!ids.has(row.uid)) article.className = 'new'
+    if (!prior.has(row.uid)) article.className = 'new'
+    else if (prior.get(row.uid) !== row.state) article.className = 'changed'
     const title = el('a', row.title)
     title.href = row.website
     title.target = '_blank'
@@ -276,11 +284,14 @@ function render() {
       ),
       el('time', time),
     )
-    article.append(line, meta)
-    if (row.libraryName) article.append(el('p', row.libraryName + ' / ' + row.destination, 'details'))
-    if (row.quality) article.append(el('p', describe(row.quality), 'details'))
+    const details = el('div', '', 'jobDetails'),
+      inside = el('div')
+    details.append(inside)
+    article.append(line, meta, details)
+    if (row.libraryName) inside.append(el('p', row.libraryName + ' / ' + row.destination, 'details'))
+    if (row.quality) inside.append(el('p', describe(row.quality), 'details'))
     if (row.retries || row.attempts > 1)
-      article.append(
+      inside.append(
         el(
           'p',
           [
@@ -292,6 +303,26 @@ function render() {
           'details',
         ),
       )
+    if (row.state === 'ok' && inside.childElementCount) {
+      const toggle = el('button', '', 'disclose')
+      toggle.type = 'button'
+      toggle.setAttribute('aria-label', '任务详情 · ' + row.title)
+      details.id = 'job-' + row.uid
+      toggle.setAttribute('aria-controls', details.id)
+      toggle.append($('videoQuality').querySelector('svg').cloneNode(true))
+      const update = () => {
+        const show = expandedJobs.has(row.uid)
+        toggle.setAttribute('aria-expanded', String(show))
+        details.inert = !show
+      }
+      toggle.onclick = () => {
+        if (expandedJobs.has(row.uid)) expandedJobs.delete(row.uid)
+        else expandedJobs.add(row.uid)
+        update()
+      }
+      update()
+      line.append(toggle)
+    }
     if (row.state === 'ok' && row.notice) article.append(el('p', row.notice, 'details'))
     if (row.state === 'busy') {
       article.append(el('progress'), el('p', '', 'transfer'))
@@ -326,6 +357,10 @@ function render() {
   }
   jobs.replaceChildren(fragments)
   jobs.scrollTop = before
+  if (toggleFocus)
+    (jobs.querySelector('[aria-controls="' + CSS.escape(toggleFocus) + '"]') || $('filter')).focus({
+      preventScroll: true,
+    })
   if (focus)
     (jobs.querySelector('[data-retry="' + focus + '"]') || $('filter')).focus({ preventScroll: true })
   $('retryMany').hidden = retryable().length < 2 || !['all', 'failed'].includes(filter)
@@ -487,6 +522,43 @@ function feedback(element) {
   )
 }
 function initFeedback() {
+  // Carry the selected background from its current visual position, including
+  // when another click interrupts an in-flight animation.
+  const running = new WeakMap()
+  document.addEventListener(
+    'click',
+    (e) => {
+      const button = e.target.closest('.platforms button,.seg button,nav button')
+      if (!button || !e.detail || matchMedia('(prefers-reduced-motion:reduce)').matches) return
+      const group = button.parentElement
+      const old = group.querySelector('[aria-pressed=true]')
+      if (!old || button === old) return
+      const a = old.getBoundingClientRect(),
+        b = button.getBoundingClientRect()
+      const pseudoElement = group.matches('nav') ? '::after' : '::before'
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(old, pseudoElement).transform)
+      const delta = a.left + a.width / 2 + matrix.e - b.left - b.width / 2
+      const scale = (a.width * matrix.a) / b.width
+      running.get(group)?.cancel()
+      group.addEventListener(
+        'click',
+        () => {
+          if (button.getAttribute('aria-pressed') !== 'true') return
+          const anim = button.animate(
+            [
+              { transform: 'translateX(' + delta + 'px) scaleX(' + scale + ')', opacity: 1 },
+              { transform: 'none', opacity: 1 },
+            ],
+            { pseudoElement, duration: 275, easing: 'cubic-bezier(.2,.84,.22,1)' },
+          )
+          running.set(group, anim)
+        },
+        { once: true },
+      )
+    },
+    true,
+  )
+
   document.addEventListener('keydown', () => (document.documentElement.dataset.keyboard = 'yes'), true)
   document.addEventListener('pointerdown', () => delete document.documentElement.dataset.keyboard, true)
   document.addEventListener('change', (e) => {
@@ -654,6 +726,7 @@ function initTools() {
   }
   async function diagnose() {
     const rev = ++revision
+    $('report').setAttribute('aria-busy', 'true')
     $('report').textContent = '检测当前页面与保存位置…'
     $('refreshReport').disabled = $('copyReport').disabled = true
     $('copyReport').textContent = '复制报告'
@@ -671,6 +744,7 @@ function initTools() {
     } catch {
       if (revision === rev) $('report').textContent = '后台未响应，请重新加载扩展。'
     } finally {
+      if (rev === revision) $('report').setAttribute('aria-busy', 'false')
       $('refreshReport').disabled = false
     }
   }

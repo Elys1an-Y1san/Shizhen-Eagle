@@ -14,7 +14,7 @@ self.fetch=async (url,params={})=>{
  const u=new URL(url)
  self.called.push(u.pathname);self.urls.push(u.href)
  const data=u.pathname==='/api/application/info'?{version:'4.0'}:{library:{path:'/mock/'+self.lib,name:self.lib},folders:[{name:'旅行',id:'travel'}]}
- if(u.hostname==='api.github.com')return Response.json({tag_name:'v1.5.1',draft:false,prerelease:false})
+ if(u.hostname==='api.github.com')return Response.json({tag_name:'v1.5.2',draft:false,prerelease:false})
  if(u.pathname==='/api/folder/create'){self.folder=JSON.parse(params.body);return Response.json({status:'success',data:{id:'new'}})}
  if(self.folder&&data.folders)data.folders.push({id:'new',name:self.folder.name})
  if(u.pathname.startsWith('/api/')){
@@ -80,7 +80,12 @@ async function main() {
     await guide.locator('#language').click()
     assert.equal(await guide.locator('html').getAttribute('lang'), 'en')
     await guide.locator('#language').click()
-    await guide.locator('#source').selectOption('red')
+    await guide.locator('#meter').click()
+    await guide.locator('#checklist').waitFor()
+    await guide.keyboard.press('Escape')
+    assert.ok(await guide.locator('#checklist').isHidden())
+    await guide.locator('#source input[value=red]').check()
+    assert.ok(await guide.locator('#source input[value=red]').isChecked())
     await guide.locator('#next').click()
     await guide.locator('#target').selectOption('travel')
     await guide.locator('#next').click()
@@ -102,6 +107,27 @@ async function main() {
     assert.equal(await ui.locator('#folder').inputValue(), 'travel')
     assert.equal(await ui.locator('#links').isChecked(), false)
     console.log('PASS 分平台设置、保存与隐私开关')
+    await ui.emulateMedia({ reducedMotion: 'no-preference' })
+    await ui.evaluate(() => {
+      window.slides = []
+      const animate = Element.prototype.animate
+      Element.prototype.animate = function (keys, opts) {
+        const animation = animate.call(this, keys, opts)
+        if (opts?.pseudoElement === '::before') window.slides.push(animation)
+        return animation
+      }
+    })
+    for (const key of ['x', 'dy', 'red']) await ui.locator('[data-site=' + key + ']').click()
+    assert.deepEqual(
+      await ui.evaluate(() => [slides.length, slides.filter((a) => a.playState === 'running').length <= 1]),
+      [3, true],
+    )
+    await ui.emulateMedia({ reducedMotion: 'reduce' })
+    await ui.locator('[data-site=x]').click()
+    await ui.locator('[data-site=red]').click()
+    assert.equal(await ui.evaluate(() => slides.length), 3)
+    await ui.emulateMedia({ reducedMotion: 'no-preference' })
+    console.log('PASS 快速切换时只保留最后一次动画，减弱动态效果下停止滑动')
     const receipts = () => sw.evaluate(() => receipts)
     const rows = () => sw.evaluate(() => Tasks.history())
     const base = 'https://www.xiaohongshu.com/explore/'
@@ -164,7 +190,7 @@ async function main() {
     await ui.locator('#guide').click()
     const replay = await replayPromise
     await replay.locator('#source').waitFor({ timeout: 4000 })
-    assert.equal(await replay.locator('#source').inputValue(), 'red')
+    assert.equal(await replay.locator('#source input:checked').inputValue(), 'red')
     await replay.locator('#skip').click()
     await wait(() => replay.isClosed())
     assert.equal(await ui.locator('#folder').inputValue(), 'travel')
@@ -760,7 +786,7 @@ async function main() {
     await ui.locator('#upgrade').click()
     await ui.locator('#checkUpdates').click()
     await ui.locator('#applyUpdate').waitFor()
-    assert.match(await ui.locator('#updateStatus').innerText(), /1.5.1/)
+    assert.match(await ui.locator('#updateStatus').innerText(), /1.5.2/)
     console.log('PASS GitHub 更新版本比较')
     await ui.locator('#tasks').click()
     await ui.locator('#clear').click()

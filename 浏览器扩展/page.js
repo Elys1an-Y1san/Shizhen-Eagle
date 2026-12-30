@@ -67,6 +67,7 @@
     root.append(host)
     let timeout
     function display(state, label, info = '') {
+      Bridge.meter(button, label)
       button.dataset.state = state
       text.textContent = label
       tip.textContent = info

@@ -11,226 +11,673 @@
     <style>
       :root {
         width: 100%;
+        --paper: #fffdf7;
+        --glow: #f6b37144;
+        --curve: cubic-bezier(0.19, 1, 0.28, 1);
+        --spring: cubic-bezier(0.19, 1.43, 0.45, 1);
         background: var(--bg);
       }
       body {
         margin: auto;
-        width: min(100% - 48px, 980px);
+        width: 100%;
         font-size: 15px;
-        line-height: 1.6;
+        line-height: 1.55;
+        min-height: 100svh;
+        background: transparent;
       }
       header {
-        padding: 24px 0;
-        border-bottom: 1px solid var(--rule);
+        padding: 24px clamp(20px, 4vw, 70px);
+        isolation: auto;
+        z-index: 3;
+        min-height: 80px;
       }
       header:before {
         display: none;
       }
       header .brand {
         margin-right: auto;
+        gap: 10px;
+      }
+      header h1 {
+        font-size: 20px;
+        letter-spacing: 1px;
       }
       header button {
-        font-size: 14px;
+        font-size: 13px;
         color: var(--secondary);
       }
-      main {
-        padding: 0;
-        margin: clamp(36px, 10vh, 136px) auto 42px;
-        display: grid;
-        grid-template-columns: 1fr 1.07fr;
-        gap: clamp(32px, 6vw, 80px);
-        align-items: center;
+      #language {
+        border: 1px solid var(--rule);
+        border-radius: 24px;
+        padding: 6px 15px;
+        background: var(--surface);
       }
-      figure {
-        margin: 0;
-        position: relative;
-        isolation: isolate;
-        padding: 10px;
+      #progress {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      #meter,
+      #checklist {
         background: var(--surface);
         border: 1px solid var(--rule);
-        border-radius: 22px;
-        box-shadow: 0 16px 40px #291b1015;
-        transform: rotate(-2.5deg);
+        box-shadow:
+          0 2px 5px #21100608,
+          0 6px 20px #21100606;
       }
-      figure svg {
-        display: block;
+      #meter {
+        gap: 10px;
+        padding: 9px 16px;
+        color: var(--ink);
+        border-radius: 24px;
+        font-size: 13px;
+      }
+      #meter b {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--secondary);
+        font-variant-numeric: tabular-nums;
+      }
+      #meter svg {
+        width: 14px;
+        height: 14px;
+      }
+      #meter[aria-expanded='true'] svg {
+        transform: rotate(180deg);
+      }
+      #meter i {
+        height: 7px;
+        width: 7px;
+        border-radius: 9px;
+        background: var(--rule);
+        display: inline-block;
+      }
+      #meter i + i {
+        margin-left: -6px;
+      }
+      #meter i.past {
+        background: var(--accent);
+      }
+      #meter i.current {
+        width: 20px;
+      }
+      #checklist {
+        position: absolute;
+        width: max(100%, 235px);
+        top: calc(100% + 7px);
+        left: 50%;
+        translate: -50% 0;
+        padding: 8px;
+        border-radius: 18px;
+      }
+      #checklist div {
+        padding: 9px 13px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        color: var(--secondary);
+      }
+      #checklist [aria-current] {
+        background: var(--muted);
+        color: var(--ink);
+        border-radius: 11px;
+      }
+      #checklist strong {
+        display: grid;
+        place-items: center;
+        font: 600 12px system-ui;
+        width: 21px;
+        height: 21px;
+        border: 1px solid var(--rule);
+        border-radius: 50%;
+      }
+      #checklist .tick {
+        color: var(--good);
+        background: color-mix(in srgb, currentColor 10%, transparent);
+        border: 0;
+      }
+      main {
+        padding: 0 20px 32px;
+        text-align: center;
+        margin: clamp(4px, calc((100svh - 760px) / 3), 100px) auto 0;
+        max-width: 850px;
+      }
+      #art {
+        position: relative;
+        height: clamp(170px, 28vh, 270px);
+        margin: 0 auto 16px;
+        display: grid;
+        place-items: center;
+        isolation: isolate;
+      }
+      #art:before,
+      #art:after {
+        content: '';
+        position: absolute;
+        inset: -15% 0;
+        z-index: -2;
+        pointer-events: none;
+      }
+      #art:before {
+        background: radial-gradient(ellipse 50% 56% at 50% 55%, var(--glow), transparent);
+      }
+      #art:after {
+        background: radial-gradient(
+            circle,
+            color-mix(in srgb, var(--orange) 30%, transparent) 0.85px,
+            transparent 1px
+          )
+          50% 50%/13px 13px;
+        mask-image: radial-gradient(ellipse 51% 55%, #000, transparent);
+        z-index: -1;
+      }
+      #stack {
+        position: relative;
+        height: 100%;
+        aspect-ratio: 1;
+        perspective: 850px;
+        transform-style: preserve-3d;
+        pointer-events: none;
+      }
+      .print {
+        position: absolute;
+        inset: 8% 10% 13%;
+        border-radius: 9%;
+        padding: 3.1%;
+        overflow: hidden;
+        background: var(--paper);
+        box-shadow:
+          inset 0 0 0 1px #0001,
+          0 3px 7px #53220017,
+          0 14px 32px -10px #4c180f45;
+        transform-origin: 50% 95%;
+      }
+      .print svg {
         width: 100%;
-        height: auto;
-        border-radius: 14px;
+        height: 100%;
+        display: block;
+        border-radius: 6%;
         stroke: none;
         overflow: hidden;
       }
-      figcaption {
-        display: flex;
-        justify-content: space-between;
-        padding: 15px 8px 6px;
-        font-size: 13px;
-        color: var(--secondary);
-        gap: 12px;
+      .left {
+        transform: translate(-44%, 6%) rotate(-15deg) scale(0.87);
+      }
+      .right {
+        transform: translate(44%, 6%) rotate(15deg) scale(0.87);
+      }
+      .front {
+        transform: translateY(-3%) rotate(-3deg);
+      }
+      .front:after {
+        content: '';
+        position: absolute;
+        inset: 4%;
+        border-radius: 6%;
+        background: linear-gradient(115deg, transparent 24%, #fff7 50%, transparent 76%);
+        transform: translateX(-155%);
+      }
+      #folderArt {
+        position: absolute;
+        left: 7%;
+        right: 7%;
+        height: 46%;
+        bottom: 8%;
+        transform: translateY(40%) scale(0.6);
+        opacity: 0;
+        background: linear-gradient(164deg, #ffba70, #ff773e 48%, #eb4d21);
+        border: 1px solid #b1421f40;
+        box-shadow:
+          inset 0 3px 1px #ffda9970,
+          0 18px 23px -14px #9e371aac;
+        border-radius: 11px 11px 19px 19px;
+        display: grid;
+        place-items: center;
+      }
+      #folderArt:before {
+        content: '';
+        position: absolute;
+        top: -9px;
+        left: 0;
+        width: 43%;
+        height: 10px;
+        background: #ffad64;
+        clip-path: polygon(3% 0, 85% 0, 100% 100%, 0 100%);
+        border-radius: 8px 0 0;
+      }
+      #folderArt svg {
+        width: 35%;
+        height: 55%;
+        stroke: #fff7e7;
+        stroke-width: 1.5;
+      }
+      body:is([data-step='2'], [data-done]) #folderArt {
+        transform: none;
+        opacity: 1;
+      }
+      body:is([data-step='2'], [data-done]) .left {
+        transform: translate(-16%, -14%) rotate(-9deg) scale(0.81);
+      }
+      body:is([data-step='2'], [data-done]) .right {
+        transform: translate(16%, -14%) rotate(10deg) scale(0.81);
+      }
+      body:is([data-step='2'], [data-done]) .front {
+        transform: translateY(-13%) scale(0.9);
+      }
+      body[data-step='3']:not([data-done]) .front {
+        transform: rotate(0deg) scale(1.04);
+      }
+      body[data-step='3']:not([data-done]) .left {
+        transform: translate(-26%, 1%) rotate(-10deg) scale(0.91);
+      }
+      body[data-step='3']:not([data-done]) .right {
+        transform: translate(26%, 1%) rotate(10deg) scale(0.91);
       }
       #sample {
         position: absolute;
-        left: 26px;
-        top: 26px;
-        background: #17172adb;
+        z-index: 1;
+        top: 14%;
+        left: calc(50% - clamp(54px, 9vh, 92px));
+        padding: 5px 10px;
+        border: 1px solid #ffffff44;
+        background: #191d20ed;
         color: white;
-        padding: 8px 14px;
-        border-radius: 10px;
-        font-size: 13px;
-        font-weight: 600;
-        border: 1px solid #ffffff66;
+        border-radius: 9px;
+        font-size: 12px;
+        box-shadow: 0 3px 11px #0002;
+        pointer-events: none;
       }
-      #progress {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        color: var(--orange);
-        font:
-          600 13px ui-monospace,
-          monospace;
+      [data-site='bili'] #sample {
+        top: auto;
+        bottom: 4%;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
       }
-      #progress span {
-        margin-right: 8px;
-      }
-      #progress i {
-        width: 27px;
-        height: 4px;
-        border-radius: 4px;
-        background: var(--rule);
-      }
-      #progress i.past {
-        background: var(--accent);
+      section {
+        max-width: 535px;
+        margin: auto;
       }
       h2 {
-        margin: 18px 0 10px;
-        font-size: clamp(28px, 3.25vw, 37px);
-        letter-spacing: -0.03em;
-        line-height: 1.22;
+        margin: 0 0 12px;
+        font-size: clamp(30px, 3.45vw, 44px);
+        font-weight: 680;
+        line-height: 1.23;
+        letter-spacing: -0.034em;
+        text-wrap: balance;
       }
       h2:focus {
         outline: none;
       }
       p {
+        margin: 0;
         font-size: 15px;
-        line-height: 1.8;
-        margin: 0 0 22px;
+        line-height: 1.7;
+        color: var(--secondary);
+        text-wrap: pretty;
+      }
+      #intro {
+        max-width: 485px;
+        margin: auto;
       }
       #form {
+        margin: clamp(18px, 3vh, 30px) auto 0;
+        max-width: 430px;
         display: grid;
-        gap: 10px;
+        gap: 9px;
+        text-align: left;
       }
-      #form label {
-        font-size: 14px;
-        font-weight: 600;
+      #form:has(#source) {
+        max-width: 500px;
+      }
+      #source {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+      }
+      #source label {
+        position: relative;
+        display: grid;
+        justify-items: center;
+        gap: 9px;
+        padding: 12px 0 9px;
+        border-radius: 17px;
+        font-size: 13px;
+        font-weight: 550;
+        cursor: pointer;
+      }
+      #source input {
+        margin: 0;
+        position: absolute;
+        opacity: 0;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+      }
+      #source label:has(:focus-visible) {
+        outline: 2px solid var(--focus);
+        outline-offset: 3px;
+      }
+      #source label:has(:checked) {
+        color: var(--orange);
+        background: color-mix(in srgb, var(--orange) 7%, transparent);
+        box-shadow: inset 0 0 0 1.5px var(--orange);
+      }
+      #source label:has(:checked):after {
+        content: '✓';
+        position: absolute;
+        top: 5px;
+        right: 8%;
+        font: 700 11px/17px system-ui;
+        color: var(--surface);
+        background: var(--orange);
+        width: 17px;
+        height: 17px;
+        border: 2px solid var(--bg);
+        border-radius: 50%;
+        text-align: center;
+      }
+      #source svg {
+        width: 47px;
+        height: 47px;
+        border-radius: 28%;
+        box-shadow:
+          0 3px 6px #23140619,
+          0 8px 15px -9px #241a135e;
+        overflow: hidden;
+        stroke: none;
+        pointer-events: none;
       }
       #form select {
         width: 100%;
-        min-height: 46px;
+        min-height: 49px;
         font-size: 15px;
+        padding: 10px 14px;
+        border-radius: 13px;
       }
-      #form small {
+      #connection,
+      #tip {
         color: var(--secondary);
         font-size: 13px;
       }
-      #form button {
+      #connection:before {
+        content: '';
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--orange);
+        margin-right: 8px;
+        vertical-align: 2px;
+      }
+      #connection.ready:before {
+        background: var(--good);
+      }
+      #retry {
         justify-self: start;
-        background: var(--muted);
-        padding: 10px 14px;
+        color: var(--orange);
+        padding: 4px 0;
+        font-size: 14px;
       }
       #notice {
-        margin: 14px 0 0;
         color: var(--bad);
+        margin-top: 12px;
         font-size: 14px;
       }
       #notice:empty {
         display: none;
       }
       #actions {
+        margin: clamp(20px, 3.6vh, 34px) auto 0;
         display: flex;
-        gap: 12px;
+        justify-content: center;
+        gap: 13px;
         align-items: center;
-        margin-top: 28px;
       }
       #next {
-        padding: 11px 21px;
-        background: var(--active);
-        color: var(--contrast);
-        border-radius: 11px;
+        min-height: 50px;
+        min-width: 218px;
+        padding: 10px 22px;
+        color: #fffaf4;
+        background: linear-gradient(115deg, #bd3714, #aa300d 55%, #cf4a1e);
+        background-size: 155% 100%;
+        border-radius: 100px;
+        border: 1px solid #a93510;
+        box-shadow:
+          inset 0 2px 1px #ffad7940,
+          0 3px 5px #78260418,
+          0 9px 26px -10px #cf4312a8;
+        position: relative;
+        overflow: hidden;
+        font-weight: 600;
       }
-      #next:hover {
-        opacity: 0.87;
+      #next:after {
+        content: '→';
+        font: 21px/1 system-ui;
+        margin-left: 8px;
+      }
+      [data-step='3'] #next:after {
+        content: '↗';
+      }
+      [data-done] #next:after {
+        content: '✓';
       }
       #back {
         color: var(--secondary);
+        padding: 10px 16px;
+        border-radius: 30px;
       }
       #tip {
-        font-size: 13px;
-        margin: 18px 0 0;
+        margin-top: 16px;
+        text-wrap: balance;
       }
       #summary {
-        padding: 15px 0;
-        border-block: 1px solid var(--rule);
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 14px;
+        padding: 14px;
+        border: 1px solid var(--rule);
+        border-radius: 15px;
+        background: var(--surface);
         overflow-wrap: anywhere;
+        font-size: 14px;
       }
       #summary b {
-        display: block;
-        color: var(--good);
         font-size: 13px;
-        margin-bottom: 3px;
+        color: var(--good);
       }
-      section {
-        min-width: 0;
-      }
-      @media (max-width: 720px) {
-        body {
-          width: min(100% - 36px, 460px);
+      @media (hover: hover) {
+        #next:not(:disabled):hover {
+          color: white;
+          background-position: 100% 0;
+          transform: translateY(-2px);
+          box-shadow: 0 10px 22px -7px #d1401763;
         }
-        header {
-          padding: 14px 0;
-          gap: 4px;
+        #next:not(:disabled):active {
+          transform: translateY(1px) scale(0.97);
         }
-        header button {
-          padding: 5px;
+        #next:hover:after {
+          transform: translateX(4px);
         }
-        main {
-          margin: 24px auto;
-          grid-template-columns: minmax(0, 1fr);
-          gap: 24px;
+        #source label:hover svg {
+          transform: translateY(-4px) scale(1.06);
         }
-        figure {
-          transform: none;
-          padding: 6px;
-          border-radius: 16px;
-        }
-        figure svg {
-          height: clamp(105px, 23vh, 178px);
-          object-fit: cover;
-        }
-        figcaption {
-          padding: 6px 6px 2px;
-          font-size: 12px;
-        }
-        #sample {
-          top: 15px;
-          left: 15px;
-          padding: 5px 10px;
-        }
-        h2 {
-          margin-top: 12px;
-        }
-        p {
-          margin-bottom: 14px;
-        }
-        #actions {
-          margin-top: 20px;
+        #source label:active svg {
+          transform: scale(0.93);
         }
       }
       @media (prefers-reduced-motion: no-preference) {
-        #progress i {
-          transition: background 0.18s ease;
+        .print,
+        #folderArt {
+          transition:
+            transform 0.56s var(--curve),
+            opacity 0.3s;
         }
-        #sample {
-          animation: enter 0.2s ease-out;
+        #art:hover .left {
+          translate: -7px 0;
+          rotate: -3deg;
+        }
+        #art:hover .right {
+          translate: 7px 0;
+          rotate: 3deg;
+        }
+        .print {
+          transition:
+            transform 0.56s var(--curve),
+            translate 0.42s var(--curve),
+            rotate 0.42s var(--curve);
+        }
+        #source svg,
+        #next:after {
+          transition: transform 0.32s var(--spring);
+        }
+        #source label {
+          transition:
+            color 0.18s,
+            background-color 0.18s,
+            box-shadow 0.18s;
+        }
+        #source label:has(:checked):after {
+          animation: stamp 0.24s var(--spring);
+        }
+        #next {
+          transition:
+            transform 0.22s var(--spring),
+            box-shadow 0.2s,
+            background-position 0.32s;
+        }
+        #next:before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(110deg, transparent 35%, #fff4, transparent 65%);
+          transform: translateX(-115%);
+        }
+        #next:hover:before,
+        .flash .front:after {
+          animation: glint 0.68s var(--curve);
+        }
+        #meter i {
+          transition:
+            background 0.25s,
+            width 0.36s var(--curve);
+        }
+        #checklist {
+          animation: sheetIn 0.24s var(--curve);
+          transform-origin: top;
+        }
+        #connection.busy:before {
+          animation: breathe 0.9s infinite;
+        }
+        [data-done] #folderArt svg {
+          stroke-dasharray: 28;
+          animation: draw 0.48s 0.25s both;
+        }
+        @keyframes glint {
+          to {
+            transform: translateX(140%);
+          }
+        }
+        @keyframes draw {
+          from {
+            stroke-dashoffset: 28;
+          }
+          to {
+            stroke-dashoffset: 0;
+          }
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #eee9db;
+          --glow: #ff742f24;
+        }
+      }
+      @media (max-width: 650px) {
+        header {
+          padding: 15px 16px 55px;
+          gap: 6px;
+        }
+        #progress {
+          top: auto;
+          bottom: 0;
+          transform: translateX(-50%);
+        }
+        header button {
+          padding: 5px;
+          font-size: 12px;
+        }
+        #art {
+          height: clamp(125px, 23vh, 184px);
+        }
+        main {
+          padding: 0 16px 25px;
+        }
+        #source {
+          gap: 3px;
+        }
+        #source svg {
+          width: clamp(32px, 10vw, 44px);
+          height: auto;
+        }
+        #source label {
+          font-size: 12px;
+        }
+        #source label:has(:checked):after {
+          right: 0;
+          top: 4px;
+        }
+        :lang(en) #source {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        #actions {
+          gap: 6px;
+        }
+        #next {
+          min-width: 0;
+          padding-inline: 18px;
+        }
+        #next:after {
+          margin-left: 0;
+        }
+        #back {
+          padding: 7px;
+          flex-shrink: 0;
+        }
+        h2 {
+          font-size: 28px;
+        }
+        p {
+          font-size: 14px;
+        }
+      }
+      @media (max-height: 710px) and (min-width: 651px) {
+        header {
+          padding-block: 14px;
+          min-height: 62px;
+        }
+        #art {
+          height: 155px;
+        }
+        #form,
+        #actions {
+          margin-top: 16px;
+        }
+        #tip {
+          margin-top: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #source label:hover svg,
+        #next:hover,
+        #next:hover:after {
+          transform: none !important;
         }
       }
     </style>
@@ -241,60 +688,109 @@
         <img src="mark.svg" width="36" height="36" alt="" />
         <h1>拾帧</h1>
       </div>
+      <div id="progress">
+        <button id="meter" aria-expanded="false" aria-controls="checklist">
+          <i></i><i></i><i></i><span></span><b></b
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <div id="checklist" hidden></div>
+      </div>
       <button id="language">English</button><button id="skip">跳过引导</button>
     </header>
     <main>
-      <figure aria-hidden="true">
-        <svg viewBox="0 0 440 456" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <linearGradient id="sky" x2="0" y2="1">
-              <stop stop-color="#ffcca2" />
-              <stop offset=".58" stop-color="#ffebc6" />
-              <stop offset="1" stop-color="#ea8a56" />
-            </linearGradient>
-            <linearGradient id="lake" x2="0" y2="1">
-              <stop stop-color="#ffbf80" />
-              <stop offset="1" stop-color="#c25b37" />
-            </linearGradient>
-            <pattern id="ripples" width="150" height="18" patternUnits="userSpaceOnUse">
-              <path stroke="#ffebaf" stroke-width="1.7" d="M5 4h49m8 6h32m-85 4h14m93-10h18" />
-            </pattern>
-          </defs>
-          <rect width="440" height="456" fill="url(#sky)" />
-          <circle cx="280" cy="157" r="68" fill="#ff6738" />
-          <path fill="#df9163" d="M0 128l87 59 67-26 44 24 33-11 65 32 84-77 60 12v163H0" />
-          <path fill="#a55b43" d="M0 130l43 30 55 14 95 48 56-18 34 19 39-26 41-17 77-66v183H0" />
-          <path fill="#414c40" d="M0 155l49 42 49 7 39 21 80 37 101-43 50-7 72-45v115H0" />
-          <path fill="#24382f" d="M0 201l83 19 138 57 90-23 129-43v97H0" />
-          <path fill="url(#lake)" d="M0 273h440v183H0z" />
-          <path fill="url(#ripples)" d="M0 278h440v178H0z" opacity=".46" />
-          <path
-            fill="#ffe09c"
-            d="M230 276h91l-71 5 47 4-35 4 58 6-91 4 66 7-36 3 58 9h-49l6 8-55 2 57-14-35-7 9-6-37-7 67-8-67-4z"
-          />
-          <path
-            fill="#25382f"
-            d="M0 270l120 6 25 7-76 6 116 19-60 18 81 20L0 403zm440 0-81 9 51 5-76 18 106 10z"
-          />
-          <path
-            fill="#14241f"
-            d="M0 325q109 58 275 66l88 65H0zm440-42q-74 48-153 61l-43 17 32 12-78 33-96 50h338z"
-          />
-          <g fill="none" stroke="#263a33" stroke-width="2.3" stroke-linecap="round">
-            <path d="M133 105q8-2 15 6 4-11 14-12M173 85q5-1 10 4 2-7 10-9M116 77q6 0 10 4 4-7 11-8" />
-          </g>
-          <path
-            d="M26 54V26h28m332 0h28v28M26 402v28h28m332 0h28v-28"
-            stroke="#fff8e6"
-            fill="none"
-            stroke-width="3"
-          />
-        </svg>
+      <div id="art" aria-hidden="true">
+        <div id="stack">
+          <div class="print left">
+            <svg viewBox="0 0 240 240">
+              <defs>
+                <linearGradient id="ice" x2="0" y2="1">
+                  <stop stop-color="#36556d" />
+                  <stop offset="1" stop-color="#b1d1d1" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#ice)" d="M0 0h240v240H0z" />
+              <circle cx="63" cy="63" r="26" fill="#ffeacc" />
+              <path fill="#d7e0db" d="m0 127 43-41 14 8 34-37 44 72 45-24 60 60v75H0" />
+              <path
+                fill="#687f85"
+                d="m0 145 42-58-9 41 28-16 29-55-11 50 10 10-18 41 82 12 43-88 44 45v113H0"
+              />
+              <path fill="#2c5057" d="M0 148 18 131l36 35 77-26 33 7 76-69v162H0" />
+              <path fill="#14343f" d="M0 117 47 165 96 183 240 139v101H0" />
+              <path fill="#67999d" d="m0 183 102 1-33 9 42 8-50 17 21 22h158V181" />
+            </svg>
+          </div>
+          <div class="print right">
+            <svg viewBox="0 0 240 240">
+              <defs>
+                <linearGradient id="coast" x2="0" y2="1">
+                  <stop stop-color="#83bcb5" />
+                  <stop offset="1" stop-color="#ffedbc" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#coast)" d="M0 0h240v240H0z" />
+              <path fill="#fff8d9" d="M94 58h146V37l-27 4q-13-24-57-9l-19 19zM119 73h71l-22-5-27 2z" />
+              <path fill="#45867e" d="M0 118h240v122H0z" />
+              <path fill="#ffdd99" d="M0 124q187-10 224 15-91 4-78 10 109 12-28 16l-8 75H0" />
+              <path fill="#3a614c" d="M0 76 125 105 158 139 98 132 132 170 202 188 240 174v66H0" />
+              <path fill="#193d39" d="m240 155-38 15-29 42-84-9L0 142v98h240" />
+              <path fill="#fff1df" d="M177 123l21-29v29zm24-20 12 20h-12zm-24 23h39l-9 6h-24" />
+            </svg>
+          </div>
+          <div class="print front">
+            <svg viewBox="0 0 440 456" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="sky" x2="0" y2="1">
+                  <stop stop-color="#ffcca2" />
+                  <stop offset=".58" stop-color="#ffebc6" />
+                  <stop offset="1" stop-color="#ea8a56" />
+                </linearGradient>
+                <linearGradient id="lake" x2="0" y2="1">
+                  <stop stop-color="#ffbf80" />
+                  <stop offset="1" stop-color="#c25b37" />
+                </linearGradient>
+                <pattern id="ripples" width="150" height="18" patternUnits="userSpaceOnUse">
+                  <path stroke="#ffebaf" stroke-width="1.7" d="M5 4h49m8 6h32m-85 4h14m93-10h18" />
+                </pattern>
+              </defs>
+              <rect width="440" height="456" fill="url(#sky)" />
+              <circle id="sun" cx="280" cy="157" r="68" fill="#ff6738" />
+              <path fill="#df9163" d="M0 128l87 59 67-26 44 24 33-11 65 32 84-77 60 12v163H0" />
+              <path fill="#a55b43" d="M0 130l43 30 55 14 95 48 56-18 34 19 39-26 41-17 77-66v183H0" />
+              <path fill="#414c40" d="M0 155l49 42 49 7 39 21 80 37 101-43 50-7 72-45v115H0" />
+              <path fill="#24382f" d="M0 201l83 19 138 57 90-23 129-43v97H0" />
+              <path fill="url(#lake)" d="M0 273h440v183H0z" />
+              <path fill="url(#ripples)" d="M0 278h440v178H0z" opacity=".46" />
+              <path
+                fill="#ffe09c"
+                d="M230 276h91l-71 5 47 4-35 4 58 6-91 4 66 7-36 3 58 9h-49l6 8-55 2 57-14-35-7 9-6-37-7 67-8-67-4z"
+              />
+              <path
+                fill="#25382f"
+                d="M0 270l120 6 25 7-76 6 116 19-60 18 81 20L0 403zm440 0-81 9 51 5-76 18 106 10z"
+              />
+              <path
+                fill="#14241f"
+                d="M0 325q109 58 275 66l88 65H0zm440-42q-74 48-153 61l-43 17 32 12-78 33-96 50h338z"
+              />
+              <g fill="none" stroke="#263a33" stroke-width="2.3" stroke-linecap="round">
+                <path d="M133 105q8-2 15 6 4-11 14-12M173 85q5-1 10 4 2-7 10-9M116 77q6 0 10 4 4-7 11-8" />
+              </g>
+              <path
+                d="M26 54V26h28m332 0h28v28M26 402v28h28m332 0h28v-28"
+                stroke="#fff8e6"
+                fill="none"
+                stroke-width="3"
+              />
+            </svg>
+          </div>
+          <div id="folderArt">
+            <svg viewBox="0 0 32 32"><path id="emblem" d="M6 12V6h6m8 0h6v6m0 8v6h-6m-8 0H6v-6" /></svg>
+          </div>
+        </div>
         <span id="sample" hidden></span>
-        <figcaption><span id="scene"></span><span id="caption"></span></figcaption>
-      </figure>
-      <section>
-        <div id="progress"><span></span><i></i><i></i><i></i></div>
+      </div>
+      <section aria-labelledby="heading">
         <h2 id="heading" tabindex="-1"></h2>
         <p id="intro"></p>
         <div id="form"></div>
@@ -303,5 +799,40 @@
         <p id="tip"></p>
       </section>
     </main>
+    <template id="logos">
+      <svg viewBox="0 0 48 48" data-key="dy">
+        <rect width="48" height="48" fill="#171719" />
+        <path
+          id="note"
+          d="M25 9h5a9 9 0 0 0 9 9v5a15 15 0 0 1-9-3v10a10 10 0 1 1-11-10v6a4.5 4.5 0 1 0 6 4z"
+          fill="#fff"
+        />
+        <use href="#note" fill="none" stroke="#20ede7" transform="translate(-1,-1)" />
+      </svg>
+      <svg viewBox="0 0 48 48" data-key="red">
+        <rect width="48" height="48" fill="#ee2041" />
+        <text x="24" y="29" font-size="13" font-weight="800" text-anchor="middle" fill="white">小红书</text>
+      </svg>
+      <svg viewBox="0 0 48 48" data-key="x">
+        <rect width="48" height="48" fill="#121212" />
+        <path stroke="white" fill="none" stroke-width="2.4" d="M11 11h7l19 26h-7zM12 37l10-12m5-5 9-9" />
+      </svg>
+      <svg viewBox="0 0 48 48" data-key="bili">
+        <rect width="48" height="48" fill="#e95c93" />
+        <g stroke="white" stroke-width="3.2" fill="none">
+          <rect x="9" y="15" width="30" height="22" rx="6" />
+          <path d="m16 9 6 6m10-6-6 6M17 24v4m14-4v4" />
+        </g>
+      </svg>
+      <svg viewBox="0 0 48 48" data-key="pin">
+        <rect width="48" height="48" fill="#d90e28" />
+        <path
+          stroke="white"
+          fill="none"
+          stroke-width="4"
+          d="M16 30C4 14 32 1 36 19c3 13-12 20-14 9m2-9-5 20"
+        />
+      </svg>
+    </template>
   </body>
 </html>

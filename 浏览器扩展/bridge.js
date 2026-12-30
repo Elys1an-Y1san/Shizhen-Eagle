@@ -26,9 +26,13 @@ const Bridge = (() => {
   button[data-state="busy"]{background:#923f24}
   button[data-state="busy"]::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,#fff3 50%,transparent 80%);pointer-events:none}
   button[data-state="done"] svg{color:#fff}
+  button[data-state="busy"]::before{content:"";position:absolute;inset:auto 0 0;height:2px;pointer-events:none;background:currentColor;transform-origin:left;transform:scaleX(var(--received,0))}
   @media(prefers-reduced-motion:no-preference){
     button{transition:transform 130ms cubic-bezier(.23,1,.32,1),background-color 150ms ease}
     button:active:not(:disabled){transform:scale(.96)}
+    button[data-state="busy"]::before{transition:transform 260ms linear}
+    button[data-state="done"]{animation:confirmSave 280ms cubic-bezier(.23,1,.32,1)}
+    button svg{transition:transform 170ms cubic-bezier(.23,1,.32,1)}
     button[data-state="busy"]::after{animation:shine 1.5s linear infinite}
     button[data-state="busy"]{font-variant-numeric:tabular-nums}
     button[data-state="fail"]{animation:reveal 160ms cubic-bezier(.23,1,.32,1)}
@@ -36,11 +40,16 @@ const Bridge = (() => {
     .tip:not(:empty),.notice:not(:empty){animation:reveal 160ms cubic-bezier(.23,1,.32,1)}
     @media(hover:hover){button:hover:not(:disabled) svg{transform:translateY(1px)}}
   }
+  @keyframes confirmSave{from{transform:scale(.97)}55%{transform:scale(1.03)}to{transform:none}}
   @keyframes reveal{from{opacity:0;transform:translateY(-3px)}}
   @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
   @keyframes ack{from{opacity:.4;transform:translateY(-3px) scale(.94)}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   `)
+  function meter(button, label) {
+    const match = label?.match(/(\d{1,3})%$/)
+    button.style.setProperty('--received', match ? Math.min(1, Number(match[1]) / 100) : 0)
+  }
   function attach(host) {
     own.add(host)
     host.dataset.szBuild = build
@@ -141,5 +150,5 @@ const Bridge = (() => {
     }
     reply({ ok: !!next })
   })
-  return { api, listen, error, attach, bind }
+  return { api, listen, error, attach, bind, meter }
 })()

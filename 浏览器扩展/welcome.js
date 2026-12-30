@@ -60,6 +60,65 @@ function select(id, label) {
   title.htmlFor = id
   return add('select', id)
 }
+const reduce = matchMedia('(prefers-reduced-motion:reduce)')
+const motion = () => !reduce.matches && !document.documentElement.dataset.keyboard
+document.addEventListener(
+  'keydown',
+  (e) => {
+    document.documentElement.dataset.keyboard = 'yes'
+    if (e.key === 'Escape' && !$('checklist').hidden) {
+      checklist(false)
+      $('meter').focus()
+    }
+  },
+  true,
+)
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    delete document.documentElement.dataset.keyboard
+    if (!e.target.closest('#progress')) checklist(false)
+  },
+  true,
+)
+function checklist(open) {
+  $('meter').setAttribute('aria-expanded', String(open))
+  $('checklist').hidden = !open
+}
+$('meter').onclick = () => checklist($('checklist').hidden)
+$('meter').onblur = () => checklist(false)
+function shine() {
+  const art = $('art')
+  art.classList.remove('flash')
+  void art.offsetWidth
+  art.classList.add('flash')
+}
+function animateStep() {
+  if (!motion()) return
+  const easing = 'cubic-bezier(.19,1,.28,1)'
+  for (const [i, id] of ['heading', 'intro', 'form', 'actions', 'tip'].entries()) {
+    const node = $(id)
+    node.getAnimations().forEach((a) => a.cancel())
+    node.animate(
+      [
+        { opacity: 0, transform: 'translateY(9px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 350, delay: i * 34, easing, fill: 'backwards' },
+    )
+  }
+  if (step === 1 && !document.body.dataset.step)
+    for (const [i, card] of document.querySelectorAll('.print').entries()) {
+      card.animate(
+        [
+          { opacity: 0, transform: 'translateY(18px) scale(.8)' },
+          { opacity: 1, transform: getComputedStyle(card).transform },
+        ],
+        { duration: 510, delay: i * 45, fill: 'backwards', easing },
+      )
+    }
+  shine()
+}
 function show(focus = true) {
   document.documentElement.lang = en ? 'en' : 'zh-CN'
   document.title = t('拾帧 · 新手引导', 'Shizhen · Getting started')
@@ -68,27 +127,78 @@ function show(focus = true) {
   $('back').textContent = t('上一步', 'Back')
   $('back').hidden = step === 1 || !!job
   $('next').disabled = false
-  $('next').textContent = t('下一步', 'Next') + ' →'
+  $('next').textContent = t('选择保存位置', 'Choose destination')
   $('form').replaceChildren()
   $('notice').textContent = ''
-  $('progress').firstElementChild.textContent = '0' + step + ' / 03'
-  document.querySelectorAll('#progress i').forEach((bar, i) => bar.classList.toggle('past', i < step))
-  $('scene').textContent = t('落日与山湖 · 示意图', 'Lake at dusk · Illustration')
-  $('caption').textContent = name(site)
-  $('sample').hidden = step !== 3
-  $('sample').textContent = job ? t('✓ 已完成', '✓ Done') : '↓ ' + sources[site][2]
+  const labels = en ? ['Source', 'Destination', 'Capture'] : ['选择平台', '保存位置', '首次采集']
+  const current = job ? 3 : step - 1
+  $('meter').querySelector('span').textContent = job ? t('已完成', 'Complete') : labels[current]
+  $('meter').querySelector('b').textContent = step + ' / 3'
+  $('checklist').replaceChildren()
+  document.querySelectorAll('#meter i').forEach((bar, i) => {
+    bar.classList.toggle('past', i < step)
+    bar.classList.toggle('current', i === current)
+    const row = document.createElement('div'),
+      check = document.createElement('strong')
+    if (i === current) row.setAttribute('aria-current', 'step')
+    if (i < current) check.className = 'tick'
+    check.textContent = i < current ? '✓' : i + 1
+    row.append(check, labels[i])
+    $('checklist').append(row)
+  })
+  const scene = step + (job ? '-done' : '')
+  if (document.body.dataset.scene !== scene) {
+    document.body.dataset.scene = scene
+    animateStep()
+  }
+  document.body.dataset.step = step
+  document.body.dataset.site = site
+  document.body.toggleAttribute('data-done', !!job)
+  $('emblem').setAttribute('d', job ? 'M6 16l7 7 14-15' : 'M6 12V6h6m8 0h6v6m0 8v6h-6m-8 0H6v-6')
+  $('sample').hidden = step !== 3 || !!job
+  $('sample').textContent =
+    (site === 'bili' ? t('视频标题  ·  ', 'Video title  ·  ') : '↓ ') + sources[site][2]
   if (step === 1) {
-    $('heading').textContent = t('从哪儿开始采集？', 'Where do you collect?')
+    $('heading').textContent = t('从哪里开始采集？', 'Where do you find inspiration?')
     $('intro').textContent = t(
-      '选一个常用平台，试着保存第一份素材。五个平台都已可用，保存位置和标签可以分开设置。',
-      'Pick a site to try your first capture. All five are ready, each with its own folder and tags.',
+      '先选一个常用平台。每个平台都能单独设置保存位置。',
+      'Pick a site to start. Each can have its own destination.',
     )
-    const input = select('source', t('先试试', 'Start with'))
-    for (const key of Object.keys(sources)) input.add(new Option(name(key), key))
-    input.value = site
-    input.onchange = () => {
-      site = input.value
-      $('caption').textContent = name(site)
+    const choices = add('div', 'source')
+    choices.setAttribute('role', 'radiogroup')
+    choices.setAttribute('aria-labelledby', 'heading')
+    for (const key of Object.keys(sources)) {
+      const label = document.createElement('label'),
+        input = document.createElement('input')
+      input.type = 'radio'
+      input.name = 'platform'
+      input.value = key
+      input.checked = key === site
+      const logo = $('logos')
+        .content.querySelector('[data-key="' + key + '"]')
+        .cloneNode(true)
+      logo.setAttribute('aria-hidden', 'true')
+      label.append(input, logo, name(key))
+      choices.append(label)
+      input.onchange = () => {
+        site = key
+        document.body.dataset.site = site
+        if (motion()) {
+          const offset = (Object.keys(sources).indexOf(site) - 2) * 8
+          $('sun')
+            .getAnimations()
+            .forEach((a) => a.cancel())
+          $('sun').animate(
+            [
+              { transform: 'translateY(0)' },
+              { transform: 'translate(' + offset + 'px,-16px)' },
+              { transform: 'translateY(0)' },
+            ],
+            { duration: 560, easing: 'cubic-bezier(.19,1,.28,1)' },
+          )
+          shine()
+        }
+      }
     }
     $('tip').textContent = t(
       '在浏览器的扩展菜单中固定拾帧，随时可以打开设置。',
@@ -131,6 +241,7 @@ function show(focus = true) {
           ? 'Eagle · ' + library.name
           : t('Eagle 未连接，仍可保存到本地。', 'Eagle is offline. You can still save locally.'),
     )
+    $('connection').className = loading ? 'busy' : library ? 'ready' : ''
     if (!library && !loading)
       add('button', 'retry', t('重新检测 Eagle', 'Check Eagle again')).onclick = detect
     input.onchange = () => {
@@ -140,7 +251,7 @@ function show(focus = true) {
       $('next').textContent =
         selection === '@local'
           ? t('选择并保存位置', 'Choose and save folder')
-          : t('保存并继续', 'Save and continue') + ' →'
+          : t('保存并继续', 'Save and continue')
       $('tip').textContent =
         selection === '@local' || LocalFiles.is(selection)
           ? t(
@@ -166,7 +277,7 @@ function show(focus = true) {
         : t('已发送给 Eagle', 'Sent to Eagle')
       : t('保存位置', 'Destination')
     summary.append(title, job ? job.destination : destination)
-    $('next').textContent = job ? t('完成', 'Done') : t('打开 ', 'Open ') + name(site) + ' ↗'
+    $('next').textContent = job ? t('完成', 'Done') : t('打开 ', 'Open ') + name(site)
     $('tip').textContent = job
       ? t(
           '在插件底部查看快捷键或运行采集诊断。视频画质和图片画质可分别设置。',
@@ -213,7 +324,12 @@ async function advance() {
     return
   }
   if (step === 1) {
-    config = (await settings())[site]
+    lock(true)
+    try {
+      config = (await settings())[site]
+    } finally {
+      lock(false)
+    }
     step = 2
     selection = config.folder
     detect()
@@ -280,6 +396,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   for (const [key, change] of Object.entries(changes)) {
     const row = change.newValue
     if (!key.startsWith('job:') || row?.platform !== site || row.folder !== config.folder) continue
+    if (row.mode === 'download') continue
     if (row.state === 'ok' && row.done.length > row.skipped) {
       job = row
       show(false)

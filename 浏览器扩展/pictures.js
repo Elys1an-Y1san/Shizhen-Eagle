@@ -298,6 +298,7 @@
     function show(type, label, notice) {
       if (!current()) return
       clearTimeout(timer)
+      Bridge.meter(primary, label)
       primary.dataset.state = type
       primary.lastChild.textContent = label
       batch.hidden = true

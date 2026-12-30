@@ -218,6 +218,7 @@
           x.dataset.state = ''
           x.textContent = x.title
         }
+        Bridge.meter(b)
         b.dataset.state = 'busy'
         b.textContent = '采集中…'
         hint('')
@@ -278,7 +279,8 @@
             if (mode === 'video' || mode === 'download') {
               b.textContent = '识别中…'
               unlisten = Bridge.listen((msg) => {
-                if (msg.type === 'bili-progress' && msg.mark === mark)
+                if (msg.type === 'bili-progress' && msg.mark === mark) {
+                  Bridge.meter(b, msg.label)
                   b.textContent = /%|重试/.test(msg.label)
                     ? msg.label.replace('网络异常，', '')
                     : msg.label.includes('合并')
@@ -286,6 +288,7 @@
                       : msg.label.includes('保存') || msg.label.includes('写入') || msg.label.includes('发送')
                         ? '保存中…'
                         : '采集中…'
+                }
               })
             }
             el.setAttribute('data-sz-media', mark)
