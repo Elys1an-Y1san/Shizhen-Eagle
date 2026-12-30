@@ -98,12 +98,14 @@ function encode(file) {
   })
 }
 async function processFile(msg) {
-  const url = Pick.valid(msg.url)
+  let url = Pick.valid(msg.url)
   if (!url || !url.startsWith('https://video.twimg.com/')) throw Error('不支持的来源')
   let file
   try {
-    file = await downloadMP4(url)
-    if (!file) return { safeFallback: true }
+    const source = await Pick.read(url, msg.alternates, downloadMP4)
+    file = source.file
+    url = source.url
+    if (!file) return { safeFallback: true, url }
   } catch (e) {
     throw Error(e.name === 'TypeError' ? '浏览器无法连接视频源，请检查网络' : e.message)
   }
@@ -111,17 +113,23 @@ async function processFile(msg) {
     try {
       file = await toGif(file)
     } catch {
-      return { safeFallback: true }
+      return { safeFallback: true, url }
     }
   }
   const body = await encode(file)
   const check = await chrome.runtime.sendMessage({ type: 'verify-destination', destination: msg.destination })
   if (!check?.ok) throw Error(check?.error || '未确认目标素材库')
+  if (url !== msg.url)
+    msg.meta.annotation = msg.meta.annotation.replace('媒体直链 ' + msg.url, () => '媒体直链 ' + url)
   if (!check.links) msg.meta.annotation = msg.meta.annotation.split('\n\n媒体直链 ')[0]
   if (LocalFiles.is(msg.destination.folder))
     await LocalFiles.save(msg.destination, body, msg.meta, msg.wantGif ? 'GIF' : '视频')
   else await Eagle.add(body, msg.meta)
-  return { ok: true, format: msg.wantGif ? 'GIF' : 'MP4' }
+  return {
+    ok: true,
+    notice: url === msg.url ? '' : '已切换到同一视频的备用版本',
+    format: msg.wantGif ? 'GIF' : 'MP4',
+  }
 }
 let queue = Promise.resolve()
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {

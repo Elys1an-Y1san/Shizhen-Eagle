@@ -164,6 +164,7 @@ function platform(id) {
   const o = opts[site]
   $('tags').value = o.tags
   $('naming').value = o.naming
+  $('xCheck').hidden = site !== 'x'
   $('xOptions').hidden = site !== 'x'
   $('gif').value = opts.x.gif
   for (const k of ['relay', 'xPhotos']) $(k).checked = opts.x[k]
@@ -357,6 +358,19 @@ async function init() {
       quality()
       feedback($('qualityHint'))
     }
+  $('xCheck').onclick = async (e) => {
+    const button = e.currentTarget
+    button.disabled = true
+    $('qualityHint').textContent = '正在识别当前页面的视频…'
+    try {
+      const { hint } = await message('x-check')
+      if (site === 'x') $('qualityHint').textContent = hint
+    } catch (err) {
+      if (site === 'x') $('qualityHint').textContent = err.message
+    } finally {
+      button.disabled = false
+    }
+  }
   $('tags').oninput = (e) => field('tags', e.target.value)
   folderActions()
   initUpdates()

@@ -194,3 +194,26 @@ test('离线保留上次检查结果，拒绝异常版本，采集中阻止更�
   ctx.Tasks.active = 1
   await assert.rejects(api.apply('1.4.2'), /采集中/)
 })
+test('X 备用来源限定同一媒体，拒绝分片、其他帖子的视频和未知主机', async () => {
+  const run = load(['links', 'media'])
+  run(`const base='https://video.twimg.com/ext_tw_video/200/'
+    const bad=base+'vid/1080x1920/bad.mp4',good=base+'vid/720x1280/good.mp4'
+    const attempts=[]
+    const get=async url=>{attempts.push(url);if(url!==good)throw Error('expired');return 'ok'}`)
+  for (const url of [
+    'https://video.twimg.com/ext_tw_video/201/vid/720x1280/good.mp4',
+    'https://video.twimg.com/ext_tw_video/200/pl/seg/part.mp4',
+    'https://example.org/ext_tw_video/200/vid/other.mp4',
+  ]) {
+    run('attempts.length=0')
+    assert.equal((await run('Pick.read(bad,[' + JSON.stringify(url) + ',good],get)')).file, 'ok')
+    assert.ok(run('attempts.length===2 && attempts[0]===bad && attempts[1]===good'))
+  }
+  assert.throws(
+    () =>
+      run(
+        "Pick.choose({link:'https://x.com/i/status/123',multi:true,media:[{url:good},{url:good.replace('/200/','/201/')}]})",
+      ),
+    /多段视频/,
+  )
+})

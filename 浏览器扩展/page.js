@@ -128,7 +128,20 @@
         const outer = box.parentElement?.closest(players)
         if (outer && outer.querySelectorAll('video').length <= 1) root = outer
         if (root.querySelectorAll('video').length > 1) root = node.parentElement
-        if (root) now.add(root)
+        if (!root) continue
+        const group = node.closest('[data-testid="tweetPhoto"],a[href*="/video/"]')
+        if (group && group.querySelectorAll('video').length === 1 && group.contains(root)) root = group
+        if (node.tagName === 'IMG' && !root.querySelector('video')) {
+          const post = node.closest('article,[data-testid="tweet"]')
+          const poster = node.src.split('?')[0]
+          if (
+            Array.from(post?.querySelectorAll('video[poster]') || []).some(
+              (v) => v.poster.split('?')[0] === poster,
+            )
+          )
+            continue
+        }
+        now.add(root)
       }
     for (const root of nodes) {
       if (!root.matches(players)) continue
@@ -141,6 +154,29 @@
       )
         continue
       if (![...now].some((a) => a.contains(root) || root.contains(a))) now.add(root)
+    }
+    // Some cards overlay a separate poster and player at the same coordinates.
+    // Keep distinct tiles in a gallery, preferring the actual video when layered.
+    const posts = new Map()
+    for (const box of now) {
+      const post = box.closest('article,[data-testid="tweet"]')
+      if (!post) continue
+      if (!posts.has(post)) posts.set(post, [])
+      posts.get(post).push(box)
+    }
+    for (const boxes of posts.values()) {
+      if (boxes.length < 2) continue
+      const layers = []
+      for (const box of boxes) {
+        const r = box.getBoundingClientRect()
+        if (!r.width || !r.height) continue
+        const prev = layers.find(({ x, y }) => Math.abs(r.left - x) < 4 && Math.abs(r.top - y) < 4)
+        if (!prev) layers.push({ box, x: r.left, y: r.top })
+        else if (box.querySelector('video') && !prev.box.querySelector('video')) {
+          now.delete(prev.box)
+          prev.box = box
+        } else now.delete(box)
+      }
     }
     for (const [box, entry] of mounted) {
       if (!now.has(box) || !box.isConnected || !entry.host.isConnected) {

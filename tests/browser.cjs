@@ -25,7 +25,7 @@ self.fetch=async (url,params={})=>{
     }
     return Response.json({status:'success',data})
  }
- if(self.deny.includes(u.pathname))return new Response('expired',{status:403})
+ if(u.pathname.endsWith('/expired.mp4')||self.deny.includes(u.pathname))return new Response('expired',{status:403})
  if(['video.twimg.com','v.pinimg.com','v.bilivideo.com'].includes(u.hostname)){
    const bytes=Uint8Array.from(atob('${fs.readFileSync(path.join(__dirname, 'fixture.mp4')).toString('base64')}'),c=>c.charCodeAt(0))
    return new Response(bytes,{headers:{'content-type':'video/mp4'}})
@@ -296,6 +296,73 @@ async function main() {
     await click()
     assert.match((await receipts()).at(-1).url, /^data:image\/gif/)
     console.log('PASS X 离屏 GIF 编码与发送')
+    html =
+      '<article><a href="/i/status/103"><time>103</time></a><div data-testid="tweetPhoto" style="width:350px;height:320px"><img style="position:absolute" src="https://pbs.twimg.com/amplify_video_thumb/1000/img/test.jpg"><div data-testid="videoPlayer"><video src="blob:https://x.com/test"></video></div></div></article>'
+    await p.goto('https://x.com/i/status/103')
+    await p.waitForSelector('.shizhen-mount')
+    assert.equal(await p.locator('.shizhen-mount').count(), 1)
+    await p.evaluate(() => {
+      document.querySelector('video').__reactProps$test = {
+        children: {
+          props: {
+            playbackInfo: {
+              videoVariants: [
+                { uri: 'https://video.twimg.com/amplify_video/1000/vid/avc1/1080x1920/expired.mp4' },
+                { uri: 'https://video.twimg.com/amplify_video/1000/vid/avc1/720x1280/good.mp4' },
+                { uri: 'https://video.twimg.com/amplify_video/2000/vid/avc1/2160x3840/wrong.mp4' },
+              ],
+            },
+          },
+        },
+      }
+    })
+    const beforeCheck = (await receipts()).length
+    await p.bringToFront()
+    await ui.evaluate(() => document.getElementById('xCheck').click())
+    await wait(async () => (await ui.locator('#qualityHint').innerText()).includes('未下载'))
+    assert.match(await ui.locator('#qualityHint').innerText(), /1080p/)
+    assert.equal((await receipts()).length, beforeCheck)
+    await click()
+    assert.equal((await receipts()).length, beforeCheck + 1)
+    assert.match((await receipts()).at(-1).url, /^data:video\/mp4/)
+    assert.doesNotMatch((await receipts()).at(-1).annotation, /媒体直链/)
+    await ui.locator('#relay').uncheck()
+    await ui.locator('#links').check()
+    await p.evaluate(() => {
+      document.querySelector('a').href = '/i/status/104'
+    })
+    await click()
+    const direct = (await receipts()).at(-1)
+    assert.equal(direct.website, 'https://x.com/i/status/104')
+    assert.match(direct.url, /good\.mp4$/)
+    assert.ok(direct.annotation.endsWith(direct.url))
+    await ui.locator('#links').uncheck()
+    await p.evaluate(() => {
+      delete document.querySelector('video').__reactProps$test
+      performance.getEntriesByType = () => [
+        { name: 'https://video.twimg.com/amplify_video/10001/vid/avc1/720x1280/wrong.mp4' },
+        { name: 'https://video.twimg.com/amplify_video/1000/pl/seg/part.mp4' },
+      ]
+    })
+    await p.bringToFront()
+    await ui.evaluate(() => document.getElementById('xCheck').click())
+    await wait(async () => (await ui.locator('#qualityHint').innerText()).includes('流式地址'))
+    await p.evaluate(() => {
+      performance.getEntriesByType = () => [
+        { name: 'https://video.twimg.com/amplify_video/1000/vid/avc1/540x960/resource.mp4' },
+      ]
+    })
+    await ui.evaluate(() => document.getElementById('xCheck').click())
+    await wait(async () => (await ui.locator('#qualityHint').innerText()).includes('540p'))
+    assert.equal((await receipts()).length, beforeCheck + 2)
+    console.log('PASS X blob、嵌套播放器、同视频 403 回退、直传、中转、资源匹配和无写入检测')
+    html =
+      '<article style="position:relative"><div style="position:absolute;width:180px;height:100px"><img src="https://pbs.twimg.com/ext_tw_video_thumb/10/img/a.jpg"></div><div data-testid="videoPlayer" style="position:absolute;width:180px;height:100px"><video></video></div><div data-testid="videoPlayer" style="position:absolute;left:190px;width:180px;height:100px"><video></video></div></article>'
+    await p.goto('https://x.com/i/status/105')
+    await p.waitForSelector('.shizhen-mount')
+    assert.equal(await p.locator('.shizhen-mount').count(), 2)
+    assert.equal(await p.locator('[data-testid="videoPlayer"] > .shizhen-mount').count(), 2)
+    console.log('PASS X 重叠封面只挂载一次，保留并排视频各自的按钮')
     await ui.locator('#xPhotos').check()
     html =
       '<article><a href="/i/status/102"><time>102</time></a><a href="/i/status/102/photo/1"><div data-testid="tweetPhoto" style="height:340px;width:340px"><img src="https://pbs.twimg.com/media/photo?format=jpg&name=small"></div></a></article>'
@@ -328,7 +395,11 @@ async function main() {
       await p.mouse.move(170, 140)
       await p.waitForTimeout(180)
       const prev = (await receipts()).length
-      await p.mouse.click(x, 33)
+      const title = p.locator('.shizhen-extra[data-title]')
+      if (await title.count()) {
+        const rect = await title.boundingBox()
+        await p.mouse.click(rect.x + 20, rect.y + 13)
+      } else await p.mouse.click(x, 33)
       await wait(async () => (await receipts()).length > prev)
       return (await receipts()).at(-1)
     }
@@ -348,7 +419,7 @@ async function main() {
     assert.ok(await sw.evaluate(() => urls.some((url) => url.includes('/originals/a/image.jpg'))))
     const cover = await extra(
       'https://www.bilibili.com/video/BV123abc/',
-      '<img width="320" height="270" src="https://i0.hdslb.com/bfs/archive/one.jpg@640w.webp">',
+      '<a href="/video/BV123abc/" style="display:block"><img width="320" height="270" src="https://i0.hdslb.com/bfs/archive/one.jpg@640w.webp"></a>',
     )
     assert.ok(cover.tags.includes('封面'))
     assert.ok(cover.tags.includes('哔哩哔哩'))
@@ -359,11 +430,37 @@ async function main() {
     ]) {
       const item = await extra(
         url,
-        '<video style="width:320px;height:250px" src="https://' + cdn + '/a.mp4"></video>',
+        (site === 'bili'
+          ? '<div class="video-info-title-inner" style="display:flex;height:28px;overflow:hidden"><h1 class="video-title" style="font:18px sans-serif;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0">一条很长很长很长的视频标题用于测试溢出</h1></div>'
+          : '') +
+          '<div class="bpx-player-container" data-screen="normal"><video style="width:320px;height:250px" src="https://' +
+          cdn +
+          '/a.mp4"></video></div>',
       )
       assert.match(item.url, /^data:video\/mp4/)
       assert.equal(item.website, url)
     }
+    const bar = p.locator('h1 + .shizhen-extra[data-title]')
+    const player = p.locator('.bpx-player-container')
+    assert.equal(await player.locator('.shizhen-extra').count(), 0)
+    assert.ok(await bar.isVisible())
+    const bounds = await bar.boundingBox()
+    assert.ok(bounds.x + bounds.width <= 340 && bounds.height <= 28)
+    for (const mode of ['web', 'full', 'normal']) {
+      await player.evaluate((el, mode) => (el.dataset.screen = mode), mode)
+      await bar.waitFor({ state: mode === 'normal' ? 'visible' : 'hidden' })
+    }
+    await player.evaluate((el) => el.requestFullscreen())
+    await bar.waitFor({ state: 'hidden' })
+    await p.evaluate(() => document.exitFullscreen())
+    await bar.waitFor({ state: 'visible' })
+    await p.evaluate(() =>
+      document.querySelector('h1').replaceWith(document.querySelector('h1').cloneNode(true)),
+    )
+    await p.waitForTimeout(400)
+    assert.equal(await bar.count(), 1)
+    assert.equal(await p.locator('.shizhen-extra').count(), 1)
+    console.log('PASS B 站标题栏、长标题、网页全屏、原生全屏和单页切换')
     console.log('PASS 两个新平台完整 MP4 和分 P 来源')
     await p.route('https://v.pinimg.com/**', (r) =>
       r.fulfill({ contentType: 'video/mp4', headers: { 'Access-Control-Allow-Origin': '*' }, body: mp4 }),

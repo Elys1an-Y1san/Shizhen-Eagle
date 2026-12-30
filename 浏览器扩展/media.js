@@ -2,7 +2,23 @@
 // Executed only on a real click, in the selected tab's main world.
 // Read the selected player's own display data. Never read request headers or account state.
 function inspectPlayer(mark) {
-  const host = document.querySelector('[data-shizhen-pick="' + mark + '"]')
+  if (/^\/(messages|i\/chat)(\/|$)/.test(location.pathname)) return null
+  let host
+  if (mark) host = document.querySelector('[data-shizhen-pick="' + mark + '"]')
+  else {
+    // A popup check only considers visible players. Prefer the one playing.
+    const visible = Array.from(
+      document.querySelectorAll('.shizhen-mount[data-sz-build]'),
+      (el) => el.parentElement,
+    ).filter((el) => {
+      const r = el.getBoundingClientRect()
+      return r.width && r.height && r.bottom > 0 && r.top < innerHeight && r.left < innerWidth && r.right > 0
+    })
+    host =
+      visible.find((el) => el.querySelector('video')?.paused === false) ||
+      visible.find((el) => el.querySelector('video')) ||
+      visible[0]
+  }
   if (!host) return null
   const post = host.closest('article,[data-testid="tweet"]')
   const player = host.querySelector('video')
@@ -22,7 +38,12 @@ function inspectPlayer(mark) {
     image?.src ||
     bg.match(/https:\/\/pbs\.twimg\.com\/[^'") ]+/)?.[0] ||
     ''
-  const direct = [player?.currentSrc, player?.src, player?.querySelector('source')?.src, image?.src]
+  const direct = [
+    player?.currentSrc,
+    player?.src,
+    ...Array.from(player?.querySelectorAll('source') || [], (s) => s.src),
+    image?.src,
+  ]
   const media = []
   function record(url, rate, gif, origin, preview, near) {
     if (
@@ -42,11 +63,29 @@ function inspectPlayer(mark) {
     })
   }
   for (const src of direct) record(src, 0, false, link, poster, true)
+  // Only a resource with the selected poster's exact media key can be relevant.
+  const id = poster.match(
+    /^https:\/\/pbs\.twimg\.com\/(ext_tw_video|amplify_video|tweet_video)_thumb\/([\w-]+)(?=[/.?#]|$)/,
+  )
+  if (id) {
+    const base = 'https://video.twimg.com/' + id[1] + '/' + id[2]
+    for (const { name } of performance.getEntriesByType('resource').slice(-400)) {
+      if (
+        (name.startsWith(base + '/') || name.startsWith(base + '.mp4')) &&
+        /\.mp4(?:\?|$)/i.test(name) &&
+        !/\/(pl|seg|init|hls)\//i.test(name)
+      )
+        record(name, 0, false, link, poster, true)
+    }
+  }
   const seen = new WeakSet(),
     fibers = new WeakSet()
   const keys = [
     'source',
     'sources',
+    'videoSource',
+    'playback',
+    'playbackInfo',
     'video',
     'videoInfo',
     'video_info',
@@ -74,6 +113,7 @@ function inspectPlayer(mark) {
     'media_items',
     'videoConfig',
     'mediaData',
+    'children',
   ]
   let budget = 1400
   function visit(obj, depth, origin, preview, kind, near) {
@@ -87,14 +127,21 @@ function inspectPlayer(mark) {
     const src = obj.expanded_url || obj.expandedUrl || obj.permalink || origin
     const thumb = obj.media_url_https || obj.mediaUrlHttps || obj.preview_image_url || obj.poster || preview
     const gif = kind || obj.type === 'animated_gif' || obj.mediaType === 'animated_gif' || obj.isGif === true
-    if (Array.isArray(obj.variants)) {
-      for (const v of obj.variants.slice(0, 32)) {
+    for (const variants of [obj.variants, obj.videoVariants, obj.playbackVariants, obj.sources]) {
+      if (!Array.isArray(variants)) continue
+      for (const v of variants.slice(0, 32)) {
         if (!v) continue
         record(v.url || v.src || v.uri || v, v.bitrate || v.bit_rate || v.bitRate, gif, src, thumb, near)
       }
     }
-    if (typeof obj.src === 'string' || typeof obj.url === 'string')
-      record(obj.src || obj.url, obj.bitrate, gif, src, thumb, near)
+    record(
+      obj.src || obj.url || obj.uri || obj.source,
+      obj.bitrate || obj.bitRate || obj.bit_rate,
+      gif,
+      src,
+      thumb,
+      near,
+    )
     for (const k of keys) {
       const val = Object.getOwnPropertyDescriptor(obj, k)?.value
       if (val && typeof val === 'object')
@@ -138,6 +185,9 @@ function inspectPlayer(mark) {
     media,
     gifLabel: /(^|\s)GIF(\s|$)/i.test(host.innerText || ''),
     multi: (post?.querySelectorAll('video').length || 0) > 1,
+    streaming:
+      direct.some((url) => /^(blob:)|\.m3u8(?:\?|$)/i.test(url)) ||
+      media.some((m) => /\.m3u8(?:\?|$)/i.test(m.url)),
   }
 }
 
@@ -202,7 +252,15 @@ const Pick = (() => {
     if (posterId.startsWith('tweet_video/') && !byUrl.size)
       add({ url: 'https://video.twimg.com/' + posterId + '.mp4', gif: true, near: true })
     let items = [...byUrl.values()]
-    if (!items.length) throw Error('未找到完整视频，请打开原帖播放后再试')
+    if (!items.length) {
+      const error = Error(
+        payload.streaming
+          ? '播放器使用流式地址，未找到独立 MP4。请打开原帖播放后重试。'
+          : '未找到完整视频，请打开原帖播放后再试',
+      )
+      error.missing = true
+      throw error
+    }
     if (!posterId) {
       const near = items.filter((x) => x.near)
       if (near.length) items = near
@@ -238,8 +296,34 @@ const Pick = (() => {
       .replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
-    return { ...pick, name, website: source.url, annotation: text }
+    const alternates = items
+      .slice(1)
+      .filter((item) => item.id === pick.id)
+      .slice(0, 2)
+      .map((item) => item.url)
+    return { ...pick, alternates, name, website: source.url, annotation: text }
   }
-  return { status, valid, choose, key }
+  // Retry reads only. Never repeat a library write after an uncertain response.
+  async function read(url, alternates, fetchFile) {
+    if (!valid(url)) throw Error('不支持的来源')
+    const id = key(url)
+    const candidates = [url]
+    if (id && Array.isArray(alternates)) {
+      for (const raw of alternates.slice(0, 2)) {
+        const alt = valid(raw)
+        if (alt && key(alt) === id && !candidates.includes(alt)) candidates.push(alt)
+      }
+    }
+    let failure
+    for (const src of candidates) {
+      try {
+        return { url: src, file: await fetchFile(src) }
+      } catch (e) {
+        failure = e
+      }
+    }
+    throw failure
+  }
+  return { status, valid, choose, key, read }
 })()
 if (typeof module !== 'undefined') module.exports = { Pick, inspectPlayer }

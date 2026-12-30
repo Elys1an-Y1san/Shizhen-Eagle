@@ -37,7 +37,7 @@ async function ensureOffscreen() {
   }
   await opening
 }
-async function convert(url, wantGif, meta, destination) {
+async function convert(url, wantGif, meta, destination, alternates) {
   users++
   try {
     await ensureOffscreen()
@@ -46,6 +46,7 @@ async function convert(url, wantGif, meta, destination) {
       to: 'offscreen',
       url,
       wantGif,
+      alternates,
       meta,
       destination,
     })
@@ -72,6 +73,60 @@ function pageAllowed(raw, platform) {
     )
   } catch {
     return false
+  }
+}
+async function findXVideo(tabId, mark, quality) {
+  async function inspect() {
+    const result = await chrome.scripting
+      .executeScript({
+        target: { tabId, frameIds: [0] },
+        world: 'MAIN',
+        func: inspectPlayer,
+        args: [mark],
+      })
+      .catch(() => {
+        throw Error('无法读取 X 页面，请检查扩展的网站访问权限，刷新原帖后再试')
+      })
+    return result?.[0]?.result
+  }
+  const first = await inspect()
+  if (!first && !mark) throw Error('未找到可见播放器，请打开 X 原帖并播放视频')
+  try {
+    return Pick.choose(first, quality)
+  } catch (e) {
+    if (!mark || !e.missing || !Pick.status(first.link) || (first.multi && !Pick.key(first.poster))) throw e
+    await new Promise((resolve) => setTimeout(resolve, 650))
+    const next = await inspect()
+    if (
+      Pick.status(next?.link)?.id !== Pick.status(first.link).id ||
+      (Pick.key(first.poster) && Pick.key(first.poster) !== Pick.key(next?.poster))
+    )
+      throw Error('作品已切换，请重新选择')
+    return Pick.choose(next, quality)
+  }
+}
+// Probe direct delivery only when the selected video offers a fallback.
+async function probeMP4(url) {
+  const res = await fetch(url, {
+    headers: { Range: 'bytes=0-31' },
+    credentials: 'omit',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+    signal: AbortSignal.timeout(7000),
+  })
+  const reader = res.body?.getReader()
+  try {
+    if (!res.ok || !reader || /^text\//i.test(res.headers.get('content-type') || ''))
+      throw Error('视频链接不可用，请刷新原帖后重试')
+    const header = []
+    while (header.length < 8) {
+      const { done, value } = await reader.read()
+      if (done) break
+      header.push(...value.slice(0, 8 - header.length))
+    }
+    if (String.fromCharCode(...header.slice(4)) !== 'ftyp') throw Error('未收到 MP4，请刷新原帖后重试')
+  } finally {
+    await reader?.cancel().catch(() => {})
   }
 }
 async function collect(msg, sender) {
@@ -101,16 +156,15 @@ async function collect(msg, sender) {
   const ctx = { tabId: tab.id, mark, progress, resume: mode === 'all' ? msg.resume : null }
   const base = { platform, opts, mode }
   if (type === 'collect') {
-    const result = await chrome.scripting.executeScript({
-      target: { tabId: tab.id, frameIds: [0] },
-      world: 'MAIN',
-      func: inspectPlayer,
-      args: [mark],
-    })
-    const media = Pick.choose(result?.[0]?.result, opts.quality)
+    const media = await findXVideo(tab.id, mark, opts.quality)
     const post = Pick.status(media.website)
     const kind = media.gif ? 'GIF' : '视频'
-    const item = { i: 0, id: media.id + '|' + (media.gif ? opts.gif : opts.quality), url: media.url }
+    const item = {
+      i: 0,
+      id: media.id + '|' + (media.gif ? opts.gif : opts.quality),
+      url: media.url,
+      alternates: media.alternates,
+    }
     return Tasks.run(
       {
         ...base,
@@ -230,6 +284,14 @@ async function deliver(plan, item, job, ctx, progress) {
     file = picked.file
     format = 'MP4'
   }
+  if (platform === 'x' && mode === 'video' && !opts.relay && kind === '视频' && item.alternates?.length) {
+    await progress('检查视频…')
+    const source = await Pick.read(url, item.alternates, probeMP4).catch(() => {
+      throw Error('无法读取视频，请检查网络或刷新原帖后重试')
+    })
+    if (source.url !== url) notice = '已切换到同一视频的备用版本'
+    file = url = source.url
+  }
   if (opts.links && (await chrome.storage.local.get('links')).links === false) opts.links = false
   const meta = metadata(
     { website: plan.website, ...(opts.folder ? { folderId: opts.folder } : {}) },
@@ -244,9 +306,13 @@ async function deliver(plan, item, job, ctx, progress) {
     format = rawGif ? 'GIF' : 'MP4'
     if (wantGif || (opts.relay && !rawGif)) {
       await progress(wantGif ? '正在转 GIF…' : '正在读取视频…')
-      const result = await convert(url, wantGif, meta, target)
-      if (result?.ok) return { format: result.format }
+      const result = await convert(url, wantGif, meta, target, item.alternates)
+      if (result?.ok) return { format: result.format, notice: result.notice }
       if (!result?.safeFallback) throw Error(result?.error || '转换中断，请先检查素材库')
+      if (result.url && result.url !== url) {
+        file = result.url
+        meta.annotation = meta.annotation.replace('媒体直链 ' + url, () => '媒体直链 ' + file)
+      }
       notice = wantGif
         ? '转换受限，已改发 MP4'
         : LocalFiles.is(target.folder)
@@ -285,6 +351,18 @@ async function handle(msg, sender) {
   const guide = msg.type === 'check' && sender.url?.split('#')[0] === chrome.runtime.getURL('welcome.html')
   if (!guide && sender.url !== chrome.runtime.getURL('popup.html')) throw Error('无效来源')
   switch (msg.type) {
+    case 'x-check': {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      if (!tab?.id || !pageAllowed(tab.url, 'x')) throw Error('请先打开 X 视频原帖，再点检测视频')
+      const video = await findXVideo(tab.id, '', (await settings()).x.quality)
+      return {
+        hint:
+          '已识别 ' +
+          (video.short ? video.short + 'p ' : '') +
+          (video.gif ? '动图' : 'MP4 链接') +
+          '，未下载文件。',
+      }
+    }
     case 'create-folder':
       return Eagle.create(msg)
     case 'update-check':
@@ -308,6 +386,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (
     ![
       'collect',
+      'x-check',
       'extra-save',
       'create-folder',
       'update-check',

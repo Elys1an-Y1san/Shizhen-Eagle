@@ -8,7 +8,7 @@
 
 Save images, clips and still frames to Eagle or a folder on your computer.
 
-[下载安装包 · Download](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest)　·　[安装教程](#install)　·　[新手引导](#start)　·　[插件内更新](#updates)　·　[English](#english)
+[下载安装包 · Download](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest)　·　[安装教程](#install)　·　[新手引导](#start)　·　[插件内更新](#updates)　·　[更新日志 · Changelog](#changelog)　·　[English](#english)
 
 </div>
 
@@ -18,7 +18,7 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 ### 从一条作品开始
 
-打开作品详情，鼠标移到图片或播放器上，选择需要的素材。每个平台可以使用不同的保存目录、标签、命名和画质。
+打开作品详情，在图片、播放器或 B 站视频标题旁选择需要的素材。每个平台可以使用不同的保存目录、标签、命名和画质。
 
 | 平台 | 采集内容 |
 | --- | --- |
@@ -29,19 +29,19 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 **任务中心** 显示最近 40 条记录。整组采集遇到失效图片时可先保存其他图片，稍后回到原作补采。切换素材库后，请先点右上角重新检测。
 
-**1.4.2** 新增中英文新手引导。首次安装自动打开，老用户可随时从插件底部重看。
+**[1.4.3](#changelog)**　B 站采集按钮移到标题旁，全屏时隐藏。X 新增「检测视频」，可以先确认页面是否提供 MP4 链接。
 
 <br clear="all">
 
 <a id="install"></a>
 ## 安装教程
 
-**已经装了 1.4.1？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
+**已经装了 1.4.1 或 1.4.2？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
 
-1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.2.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
+1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.3.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
 2. **打开扩展管理页**　按下表复制对应地址，粘贴到浏览器地址栏并回车。
 3. **加载目录**　打开「开发者模式」或「开发人员模式」，点「加载已解压的扩展程序」或「加载解压缩的扩展」。选择 **浏览器扩展** 这一层，里面直接能看到 `manifest.json`。不要选 ZIP 或外层的 Shizhen-Eagle 文件夹。
-4. **确认启用**　看到拾帧 1.4.2 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
+4. **确认启用**　看到拾帧 1.4.3 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
 
 | 浏览器 | 粘贴到地址栏 |
 | --- | --- |
@@ -136,6 +136,23 @@ Shizhen checks GitHub once per normal browser profile startup. Opening another t
 Click **更新 → 立即更新**. On first use, select the **浏览器扩展** directory your browser actually loads and grant editing access. This is separate from your media folder. Once verified, the unpacked extension updates in place and reloads with its settings intact. Keep the browser open while it writes. If the browser retains permission, subsequent updates take one click. Startup checks alone never write extension files.
 
 No additional software is needed. Upgrades from 1.4.0 or earlier require one manual installation in place. Use the ZIP fallback for added permissions, interrupted updates or browsers without directory access or Ed25519 support. The extension stops on invalid signatures or an incorrect directory.
+
+<a id="changelog"></a>
+## 更新日志 · Changelog
+
+### 1.4.3 · B 站标题栏与 X 视频采集
+
+- **哔哩哔哩**　「收视频」「收封面」「收当前帧」移到视频标题旁。有封面时才显示封面按钮。网页全屏和原生全屏时隐藏控件，退出后恢复。
+- **X / Chrome**　改进对延迟加载、嵌套播放器和 `blob:` 播放地址的识别。首选链接失效时，在写入前尝试同一视频的备用版本。封面与播放器重叠时合并按钮，并排视频可分别采集。
+- **检测视频**　先在 X 原帖中播放视频，再打开拾帧 → X → 检测视频。检测只识别链接，不下载、不入库。若只有流媒体分片，仍无法保存完整视频。已识别链接但 Eagle 下载失败时，可尝试开启「用浏览器中转视频」。
+
+### 1.4.3 · Bilibili controls and X videos
+
+- **Bilibili** — Capture video, cover art when available, or a still frame beside the title. Controls hide in both web and native fullscreen and return on exit.
+- **X in Chrome** — Improved detection for delayed players, nested video sources and `blob:` playback. When a source fails, Shizhen can try another rendition of the same video before writing. Overlapping posters and players share a button. Separate tiles keep their own buttons.
+- **Check video** — Play the original post, then open **X → 检测视频**. This checks for a link without downloading or saving media. A link alone does not guarantee delivery. Segment-only streams remain unsupported. If Eagle cannot fetch a detected link, try **用浏览器中转视频**.
+
+[历史版本 · Previous releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases)
 
 ### Development
 

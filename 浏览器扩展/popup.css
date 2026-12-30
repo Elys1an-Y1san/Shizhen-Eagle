@@ -844,3 +844,19 @@ body:has(#xOptions:not([hidden])) footer:has(#guide) {
   background: var(--active);
   color: var(--contrast);
 }
+
+#xCheck {
+  font-size: 12px;
+  color: var(--orange);
+  padding: 5px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+#xCheck:hover {
+  background: var(--btn);
+}
+@media (max-width: 340px) {
+  .row:has(#xCheck:not([hidden])) {
+    flex-wrap: wrap;
+  }
+}
