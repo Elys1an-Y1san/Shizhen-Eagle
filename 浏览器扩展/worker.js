@@ -282,7 +282,8 @@ async function handle(msg, sender) {
     ].includes(sender.url)
   )
     return Updates.apply(msg.version)
-  if (sender.url !== chrome.runtime.getURL('popup.html')) throw Error('无效来源')
+  const guide = msg.type === 'check' && sender.url?.split('#')[0] === chrome.runtime.getURL('welcome.html')
+  if (!guide && sender.url !== chrome.runtime.getURL('popup.html')) throw Error('无效来源')
   switch (msg.type) {
     case 'create-folder':
       return Eagle.create(msg)
@@ -357,4 +358,20 @@ async function refreshOpenTabs() {
     }
   }
 }
-chrome.runtime.onInstalled.addListener(() => refreshOpenTabs().catch(() => {}))
+async function welcome({ reason }) {
+  if (reason !== 'install') return
+  const saved = await chrome.storage.local.get([
+    'welcomeSeen',
+    'lastPlatform',
+    'folder',
+    'tags',
+    ...Object.keys(Platforms),
+  ])
+  if (Object.keys(saved).length) return
+  await chrome.storage.local.set({ welcomeSeen: true })
+  await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') })
+}
+chrome.runtime.onInstalled.addListener((details) => {
+  refreshOpenTabs().catch(() => {})
+  welcome(details).catch(() => {})
+})

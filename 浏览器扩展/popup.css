@@ -826,3 +826,21 @@ input[type='text']:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+#guide {
+  padding: 0 4px;
+  min-height: 24px;
+  white-space: nowrap;
+  color: var(--orange);
+}
+footer:has(#guide) {
+  padding-block: 7px;
+}
+body:has(#xOptions:not([hidden])) footer:has(#guide) {
+  padding-block: 4px;
+}
+.empty button {
+  margin-top: 14px;
+  background: var(--active);
+  color: var(--contrast);
+}

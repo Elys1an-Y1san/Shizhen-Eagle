@@ -178,6 +178,9 @@ const el = (tag, text, cls) => {
   if (cls) element.className = cls
   return element
 }
+function openGuide() {
+  return chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html#' + site) })
+}
 function render() {
   const filter = $('filter').value
   const visible = rows.filter(
@@ -195,6 +198,16 @@ function render() {
       el('b', rows.length ? '没有匹配的任务' : '还没有采集记录'),
       el('p', rows.length ? '换个筛选条件试试。' : '在作品左上角点击采集，进度会显示在这里。'),
     )
+    const action = el('button', rows.length ? '显示全部任务' : '跟着引导采集')
+    action.type = 'button'
+    action.onclick = rows.length
+      ? () => {
+          $('filter').value = 'all'
+          render()
+          $('filter').focus()
+        }
+      : openGuide
+    empty.append(action)
     fragments.append(empty)
   }
   for (const row of visible) {
@@ -328,6 +341,7 @@ async function init() {
   }
   platform(active)
   $('settings').disabled = false
+  $('guide').onclick = openGuide
   $('status').onclick = () => check(true)
   $('tasks').onclick = () => view(true)
   $('config').onclick = () => view(false)

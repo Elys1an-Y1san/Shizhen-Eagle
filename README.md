@@ -8,7 +8,7 @@
 
 Save images, clips and still frames to Eagle or a folder on your computer.
 
-[下载安装包 · Download](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest)　·　[安装](#install)　·　[插件内更新](#updates)　·　[English](#english)
+[下载安装包 · Download](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest)　·　[安装教程](#install)　·　[新手引导](#start)　·　[插件内更新](#updates)　·　[English](#english)
 
 </div>
 
@@ -29,19 +29,50 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 **任务中心** 显示最近 40 条记录。整组采集遇到失效图片时可先保存其他图片，稍后回到原作补采。切换素材库后，请先点右上角重新检测。
 
-**1.4.1** 在浏览器启动时检查稳定版，支持在插件内确认更新。控件支持按压、忙碌、成功和失败反馈，并跟随系统的深色模式和减少动态效果设置。
+**1.4.2** 新增中英文新手引导。首次安装自动打开，老用户可随时从插件底部重看。
 
 <br clear="all">
 
 <a id="install"></a>
-## 安装与升级
+## 安装教程
 
-1. 从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.1.zip** 并解压到长期保留的目录。直接打开 **安装指南.html**，或双击对应系统的 Install 启动器，同时定位扩展目录。
-2. 在 Chrome 打开 `chrome://extensions/`，Edge 打开 `edge://extensions/`，Brave 打开 `brave://extensions/`。其他 Chromium 浏览器请使用自身的扩展管理页。
-3. 启用开发者模式，点 **加载已解压的扩展程序**，选择 **浏览器扩展** 文件夹。固定拾帧，刷新已打开的作品页。首次加载必须经浏览器确认，请保留开发者模式和原目录。
-4. 启动 Eagle 桌面端并打开目标素材库。也可在 **保存位置** 选择本地目录并授权。新建 Eagle 文件夹时，当前选中的文件夹是父目录，未分类对应根目录。
+**已经装了 1.4.1？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
 
-> **保留旧设置**　不要卸载。将新版「浏览器扩展」中的文件覆盖到原先加载的同一路径，再点扩展卡片上的重新加载。从 1.4.0 升到 1.4.1 请先手动覆盖一次。新版移除了定时器和本机通信权限，增加 GitHub 发布附件域名，用于获取签名包。
+1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.2.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
+2. **打开扩展管理页**　按下表复制对应地址，粘贴到浏览器地址栏并回车。
+3. **加载目录**　打开「开发者模式」或「开发人员模式」，点「加载已解压的扩展程序」或「加载解压缩的扩展」。选择 **浏览器扩展** 这一层，里面直接能看到 `manifest.json`。不要选 ZIP 或外层的 Shizhen-Eagle 文件夹。
+4. **确认启用**　看到拾帧 1.4.2 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
+
+| 浏览器 | 粘贴到地址栏 |
+| --- | --- |
+| Chrome | `chrome://extensions/` |
+| Edge | `edge://extensions/` |
+| Brave | `brave://extensions/` |
+| 其他 Chromium 浏览器 | 从菜单进入「扩展程序 → 管理扩展程序」 |
+
+<a id="start"></a>
+## 新手引导 · 第一次采集
+
+首次安装会打开引导页。可以直接跳过，或在弹窗底部点击 **新手引导**。任务中心没有记录时也可以点 **跟着引导采集**。重看不会重置原有设置。
+
+1. **选平台**　例如选择小红书。五个平台可分别设置保存位置，其他平台仍可正常使用。
+2. **选保存位置**　打开 Eagle 桌面端和素材库，选择目标文件夹并点「保存并继续」。没有 Eagle 时，选「选择本地文件夹…」，点「选择并保存位置」并允许编辑。请选择专门的素材目录，与插件安装目录分开。此处会保存实际设置。
+3. **试一次**　点「打开小红书」，进入图文笔记，将鼠标移到大图上，点左上角「收当前图」。引导页保留打开时会显示采集结果。在「任务中心」查看来源和位置。本地保存后到指定目录查看，发送给 Eagle 后请到素材库确认。
+
+<details>
+<summary>遇到问题？查看安装与首次采集排查</summary>
+
+| 现象 | 处理方法 |
+| --- | --- |
+| 提示清单缺失 | 完整解压后选中直接含有 manifest.json 的「浏览器扩展」目录。 |
+| 找不到引导页 | 打开工具栏上的拾帧，点底部「新手引导」。升级不会自动弹出。 |
+| Eagle 未连接 | 打开桌面端和素材库，点「重新检测 Eagle」，也可直接选本地文件夹。 |
+| 没有采集按钮 | 刷新并打开作品详情，等待媒体加载后悬停。X 静态图需要开启「显示静态图采集按钮」。 |
+| 目录授权失效 | 在「保存位置」重新授权素材目录。更新时请授权浏览器详情页列出的扩展目录。 |
+
+</details>
+
+> 从 1.4.0 或更早版本升级时，先将新版「浏览器扩展」内的文件覆盖到原先加载的同一目录，再点扩展卡片上的重新加载。若浏览器要求确认新增权限，请先核对。
 
 ### 采集范围与隐私
 
@@ -66,7 +97,7 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 <a id="english"></a>
 ## English
 
-**Shizhen** is a Chromium extension for collecting media into Eagle or a local folder. The extension interface is in Chinese. The offline setup guide includes an English switch.
+**Shizhen** is a Chromium extension for collecting media into Eagle or a local folder. The extension interface is in Chinese. The offline installation guide and first-run walkthrough both have an English switch.
 
 | Source | Supported media |
 | --- | --- |
@@ -82,6 +113,16 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 3. Pin Shizhen and refresh existing posts. Start Eagle or authorize a local directory under **保存位置**. Hover over media to capture it. Choose destination, naming, tags and quality per platform.
 4. To upgrade manually, copy the new extension files into the **same loaded directory**, then click **Reload**. Removing the extension can erase its settings.
 
+### Your first capture
+
+The walkthrough opens once on a fresh install. Select **English** in the upper right. Skip at any time and reopen it with **新手引导** at the bottom of the extension popup. Upgrades do not reopen the walkthrough.
+
+1. Pick a site, for example Xiaohongshu. This sets up one source at a time.
+2. Choose an Eagle folder or **Choose a local folder…** and grant access to a dedicated media folder. Keep it separate from the installed extension. The choice is saved when you confirm it.
+3. Open a gallery post, hover over the full-size image and click **收当前图** at the top left. Keep the walkthrough tab open to see the result. Check **任务中心** for the source and destination.
+
+If the manifest is missing, select the inner **浏览器扩展** folder containing manifest.json. If Eagle is offline, start the desktop app, open your library and retry, or use local storage. If controls are missing, refresh the post and wait for the media to load.
+
 ### Limits and privacy
 
 Bilibili and Pinterest require a direct MP4 for video capture. Split DASH streams, HLS playlists and protected playback are unsupported. Frame capture depends on browser access to the video. Local saves are limited to 256 MiB per file. Name collisions get numbered suffixes. Only Eagle receives tags and notes.
@@ -94,7 +135,7 @@ Shizhen checks GitHub once per normal browser profile startup. Opening another t
 
 Click **更新 → 立即更新**. On first use, select the **浏览器扩展** directory your browser actually loads and grant editing access. This is separate from your media folder. Once verified, the unpacked extension updates in place and reloads with its settings intact. Keep the browser open while it writes. If the browser retains permission, subsequent updates take one click. Startup checks alone never write extension files.
 
-No additional software is needed. Upgrades from 1.4.0 require one manual installation in place. Use the ZIP fallback for added permissions, interrupted updates or browsers without directory access or Ed25519 support. The extension stops on invalid signatures or an incorrect directory.
+No additional software is needed. Upgrades from 1.4.0 or earlier require one manual installation in place. Use the ZIP fallback for added permissions, interrupted updates or browsers without directory access or Ed25519 support. The extension stops on invalid signatures or an incorrect directory.
 
 ### Development
 
@@ -105,4 +146,4 @@ node --test tests/core.cjs
 node tests/browser.cjs
 ```
 
-[Chrome distribution](https://developer.chrome.com/docs/extensions/how-to/distribute) · [Edge sideloading](https://learn.microsoft.com/en-us/microsoft-edge/extensions/getting-started/extension-sideloading) · [Native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)
+[Chrome distribution](https://developer.chrome.com/docs/extensions/how-to/distribute) · [Edge sideloading](https://learn.microsoft.com/en-us/microsoft-edge/extensions/getting-started/extension-sideloading) · [Chrome setup](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world)

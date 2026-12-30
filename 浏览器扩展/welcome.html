@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>拾帧 · 新手引导</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script defer src="settings.js"></script>
+    <script defer src="local.js"></script>
+    <script defer src="welcome.js"></script>
+    <style>
+      :root {
+        width: 100%;
+        background: var(--bg);
+      }
+      body {
+        margin: auto;
+        width: min(100% - 48px, 980px);
+        font-size: 15px;
+        line-height: 1.6;
+      }
+      header {
+        padding: 24px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      header:before {
+        display: none;
+      }
+      header .brand {
+        margin-right: auto;
+      }
+      header button {
+        font-size: 14px;
+        color: var(--secondary);
+      }
+      main {
+        padding: 0;
+        margin: clamp(36px, 10vh, 136px) auto 42px;
+        display: grid;
+        grid-template-columns: 1fr 1.07fr;
+        gap: clamp(32px, 6vw, 80px);
+        align-items: center;
+      }
+      figure {
+        margin: 0;
+        position: relative;
+        isolation: isolate;
+        padding: 10px;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-radius: 22px;
+        box-shadow: 0 16px 40px #291b1015;
+        transform: rotate(-2.5deg);
+      }
+      figure svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 14px;
+        stroke: none;
+        overflow: hidden;
+      }
+      figcaption {
+        display: flex;
+        justify-content: space-between;
+        padding: 15px 8px 6px;
+        font-size: 13px;
+        color: var(--secondary);
+        gap: 12px;
+      }
+      #sample {
+        position: absolute;
+        left: 26px;
+        top: 26px;
+        background: #17172adb;
+        color: white;
+        padding: 8px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid #ffffff66;
+      }
+      #progress {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        color: var(--orange);
+        font:
+          600 13px ui-monospace,
+          monospace;
+      }
+      #progress span {
+        margin-right: 8px;
+      }
+      #progress i {
+        width: 27px;
+        height: 4px;
+        border-radius: 4px;
+        background: var(--rule);
+      }
+      #progress i.past {
+        background: var(--accent);
+      }
+      h2 {
+        margin: 18px 0 10px;
+        font-size: clamp(28px, 3.25vw, 37px);
+        letter-spacing: -0.03em;
+        line-height: 1.22;
+      }
+      h2:focus {
+        outline: none;
+      }
+      p {
+        font-size: 15px;
+        line-height: 1.8;
+        margin: 0 0 22px;
+      }
+      #form {
+        display: grid;
+        gap: 10px;
+      }
+      #form label {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #form select {
+        width: 100%;
+        min-height: 46px;
+        font-size: 15px;
+      }
+      #form small {
+        color: var(--secondary);
+        font-size: 13px;
+      }
+      #form button {
+        justify-self: start;
+        background: var(--muted);
+        padding: 10px 14px;
+      }
+      #notice {
+        margin: 14px 0 0;
+        color: var(--bad);
+        font-size: 14px;
+      }
+      #notice:empty {
+        display: none;
+      }
+      #actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-top: 28px;
+      }
+      #next {
+        padding: 11px 21px;
+        background: var(--active);
+        color: var(--contrast);
+        border-radius: 11px;
+      }
+      #next:hover {
+        opacity: 0.87;
+      }
+      #back {
+        color: var(--secondary);
+      }
+      #tip {
+        font-size: 13px;
+        margin: 18px 0 0;
+      }
+      #summary {
+        padding: 15px 0;
+        border-block: 1px solid var(--rule);
+        overflow-wrap: anywhere;
+      }
+      #summary b {
+        display: block;
+        color: var(--good);
+        font-size: 13px;
+        margin-bottom: 3px;
+      }
+      section {
+        min-width: 0;
+      }
+      @media (max-width: 720px) {
+        body {
+          width: min(100% - 36px, 460px);
+        }
+        header {
+          padding: 14px 0;
+          gap: 4px;
+        }
+        header button {
+          padding: 5px;
+        }
+        main {
+          margin: 24px auto;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 24px;
+        }
+        figure {
+          transform: none;
+          padding: 6px;
+          border-radius: 16px;
+        }
+        figure svg {
+          height: clamp(105px, 23vh, 178px);
+          object-fit: cover;
+        }
+        figcaption {
+          padding: 6px 6px 2px;
+          font-size: 12px;
+        }
+        #sample {
+          top: 15px;
+          left: 15px;
+          padding: 5px 10px;
+        }
+        h2 {
+          margin-top: 12px;
+        }
+        p {
+          margin-bottom: 14px;
+        }
+        #actions {
+          margin-top: 20px;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #progress i {
+          transition: background 0.18s ease;
+        }
+        #sample {
+          animation: enter 0.2s ease-out;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="mark.svg" width="36" height="36" alt="" />
+        <h1>拾帧</h1>
+      </div>
+      <button id="language">English</button><button id="skip">跳过引导</button>
+    </header>
+    <main>
+      <figure aria-hidden="true">
+        <svg viewBox="0 0 440 456" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#ffcca2" />
+              <stop offset=".58" stop-color="#ffebc6" />
+              <stop offset="1" stop-color="#ea8a56" />
+            </linearGradient>
+            <linearGradient id="lake" x2="0" y2="1">
+              <stop stop-color="#ffbf80" />
+              <stop offset="1" stop-color="#c25b37" />
+            </linearGradient>
+            <pattern id="ripples" width="150" height="18" patternUnits="userSpaceOnUse">
+              <path stroke="#ffebaf" stroke-width="1.7" d="M5 4h49m8 6h32m-85 4h14m93-10h18" />
+            </pattern>
+          </defs>
+          <rect width="440" height="456" fill="url(#sky)" />
+          <circle cx="280" cy="157" r="68" fill="#ff6738" />
+          <path fill="#df9163" d="M0 128l87 59 67-26 44 24 33-11 65 32 84-77 60 12v163H0" />
+          <path fill="#a55b43" d="M0 130l43 30 55 14 95 48 56-18 34 19 39-26 41-17 77-66v183H0" />
+          <path fill="#414c40" d="M0 155l49 42 49 7 39 21 80 37 101-43 50-7 72-45v115H0" />
+          <path fill="#24382f" d="M0 201l83 19 138 57 90-23 129-43v97H0" />
+          <path fill="url(#lake)" d="M0 273h440v183H0z" />
+          <path fill="url(#ripples)" d="M0 278h440v178H0z" opacity=".46" />
+          <path
+            fill="#ffe09c"
+            d="M230 276h91l-71 5 47 4-35 4 58 6-91 4 66 7-36 3 58 9h-49l6 8-55 2 57-14-35-7 9-6-37-7 67-8-67-4z"
+          />
+          <path
+            fill="#25382f"
+            d="M0 270l120 6 25 7-76 6 116 19-60 18 81 20L0 403zm440 0-81 9 51 5-76 18 106 10z"
+          />
+          <path
+            fill="#14241f"
+            d="M0 325q109 58 275 66l88 65H0zm440-42q-74 48-153 61l-43 17 32 12-78 33-96 50h338z"
+          />
+          <g fill="none" stroke="#263a33" stroke-width="2.3" stroke-linecap="round">
+            <path d="M133 105q8-2 15 6 4-11 14-12M173 85q5-1 10 4 2-7 10-9M116 77q6 0 10 4 4-7 11-8" />
+          </g>
+          <path
+            d="M26 54V26h28m332 0h28v28M26 402v28h28m332 0h28v-28"
+            stroke="#fff8e6"
+            fill="none"
+            stroke-width="3"
+          />
+        </svg>
+        <span id="sample" hidden></span>
+        <figcaption><span id="scene"></span><span id="caption"></span></figcaption>
+      </figure>
+      <section>
+        <div id="progress"><span></span><i></i><i></i><i></i></div>
+        <h2 id="heading" tabindex="-1"></h2>
+        <p id="intro"></p>
+        <div id="form"></div>
+        <p id="notice" role="status"></p>
+        <div id="actions"><button id="back">上一步</button><button id="next" disabled>下一步</button></div>
+        <p id="tip"></p>
+      </section>
+    </main>
+  </body>
+</html>
