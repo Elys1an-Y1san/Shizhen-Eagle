@@ -27,7 +27,7 @@ const RedCollector = (() => {
     if (at(4, 'ftyp') && (at(8, 'avif') || at(8, 'avis'))) return 'image/avif'
     return ''
   }
-  async function readPicture(url, dy, platform) {
+  async function readPicture(url, dy, platform, sink) {
     if (
       ['pin', 'bili'].includes(platform)
         ? !Sources.media(url, platform)
@@ -39,13 +39,17 @@ const RedCollector = (() => {
     const max = 12 * 1024 * 1024
     let r
     try {
-      r = await fetch(url, {
-        credentials: 'omit',
-        cache: 'no-store',
-        redirect: 'error',
-        referrerPolicy: 'no-referrer',
-        signal: AbortSignal.timeout(24000),
-      })
+      r = await Transfer.open(
+        url,
+        {
+          credentials: 'omit',
+          cache: 'no-store',
+          redirect: 'error',
+          referrerPolicy: 'no-referrer',
+          signal: AbortSignal.timeout(24000),
+        },
+        sink,
+      )
     } catch {
       throw Error('图片读取失败，请检查网络和站点访问权限')
     }
@@ -55,7 +59,7 @@ const RedCollector = (() => {
       await r.body.cancel()
       return url
     }
-    const reader = r.body.getReader(),
+    const reader = Transfer.reader(r, sink, 'image'),
       parts = []
     let size = 0
     try {

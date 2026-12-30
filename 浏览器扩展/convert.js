@@ -56,14 +56,18 @@ async function toGif(file) {
     URL.revokeObjectURL(url)
   }
 }
-async function downloadMP4(url) {
-  const res = await fetch(url, {
-    cache: 'no-store',
-    credentials: 'omit',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-    signal: AbortSignal.timeout(48000),
-  })
+async function downloadMP4(url, sink) {
+  const res = await Transfer.open(
+    url,
+    {
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(48000),
+    },
+    sink,
+  )
   if (!res.ok || !res.body) throw Error('无法取得视频，请检查浏览器网络或打开原帖播放')
   const max = 24 * 1024 * 1024
   const expected = expectedFileSize(res)
@@ -71,7 +75,7 @@ async function downloadMP4(url) {
     await res.body.cancel()
     return null
   }
-  const reader = res.body.getReader(),
+  const reader = Transfer.reader(res, sink, 'video'),
     blocks = []
   let size = 0
   for (;;) {
@@ -102,7 +106,7 @@ async function processFile(msg) {
   if (!url || !url.startsWith('https://video.twimg.com/')) throw Error('不支持的来源')
   let file
   try {
-    const source = await Pick.read(url, msg.alternates, downloadMP4)
+    const source = await Pick.read(url, msg.alternates, (src) => downloadMP4(src, msg.key))
     file = source.file
     url = source.url
     if (!file) return { safeFallback: true, url }
@@ -111,11 +115,13 @@ async function processFile(msg) {
   }
   if (msg.wantGif) {
     try {
+      await Transfer.report(msg.key, 'gif')
       file = await toGif(file)
     } catch {
       return { safeFallback: true, url }
     }
   }
+  await Transfer.report(msg.key, 'save')
   const body = await encode(file)
   const check = await chrome.runtime.sendMessage({ type: 'verify-destination', destination: msg.destination })
   if (!check?.ok) throw Error(check?.error || '未确认目标素材库')

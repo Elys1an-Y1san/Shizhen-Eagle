@@ -22,10 +22,12 @@ const Tasks = (() => {
   }
   async function history() {
     const rows = await list()
-    const stored = await session.get(rows.filter((j) => j.state !== 'ok').map((j) => cache(j.uid)))
+    const stored = await session.get(
+      rows.filter((j) => j.state !== 'ok' && !active.has(j.uid)).map((j) => cache(j.uid)),
+    )
     return rows.map((j) => ({
       ...j,
-      canRetry: !!stored[cache(j.uid)],
+      canRetry: !active.has(j.uid) && !!stored[cache(j.uid)],
       state: j.state === 'busy' && !active.has(j.uid) ? 'paused' : j.state,
     }))
   }
@@ -81,15 +83,41 @@ const Tasks = (() => {
       Object.assign(job, { state, time: Date.now() }, changes)
       await storage.set({ [key(uid)]: job })
     }
-    const progress = async (label) => {
-      await ctx.progress(label)
-      await save('busy', { label })
+    const progress = async (label, transfer = null) => {
+      await Promise.all([ctx.progress(label), save('busy', { label, transfer })])
+    }
+    progress.receive = async ({ stage, loaded, total, rate }) => {
+      const stages = {
+        video: '视频',
+        audio: '音频',
+        file: '下载',
+        image: '图片',
+        merge: '正在合并音画…',
+        save: '正在保存…',
+        gif: '转换 GIF…',
+        retry: '网络异常，重试中…',
+      }
+      if (
+        !Object.hasOwn(stages, stage) ||
+        ![loaded, total, rate].every((n) => Number.isSafeInteger(n) && n >= 0)
+      )
+        return
+      if (stage === 'retry') job.retries++
+      if (!loaded) return progress(stages[stage])
+      if (total < loaded) total = 0
+      const label = stages[stage] + (total ? ' ' + Math.floor((100 * loaded) / total) + '%' : '读取中…')
+      await progress(label, { loaded, total, rate })
     }
     try {
       await save('busy', {
         label: download ? '准备下载…' : LocalFiles.is(opts.folder) ? '检查本地文件夹…' : '连接 Eagle…',
         error: '',
         failed: [],
+        safeRetry: true,
+        transfer: null,
+        retries: 0,
+        attempts: (job.attempts || 0) + 1,
+        quality: plan.detail || '',
       })
       await ctx.progress(job.label)
       await session.set({ [cache(uid)]: plan }).catch(() => session.remove(cache(uid)))
@@ -130,8 +158,10 @@ const Tasks = (() => {
         await progress(mode === 'all' ? '采集中 ' + (n + 1) + ' / ' + items.length : '正在采集…')
         let result
         try {
+          ctx.writing = false
           result = await deliver(plan, item, job, ctx, progress)
         } catch (e) {
+          if (ctx.writing) job.safeRetry = false
           job.failed.push(item.i + 1)
           if (!job.error) job.error = e.message
           if (mode !== 'all' || !e.readFailure) break
@@ -158,7 +188,7 @@ const Tasks = (() => {
             ? action + ' · ' + format
             : action + ' ' + sent + ' 张'
           : '刚刚' + action
-      await save('ok', { label, skipped: skipped.length, format })
+      await save('ok', { label, skipped: skipped.length, format, transfer: null, notice })
       await session.remove(cache(uid)).catch(() => {})
       // A fresh page capture can resolve an older interrupted gallery.
       for (const old of rows) {
@@ -180,7 +210,7 @@ const Tasks = (() => {
       return { label, notice: notice || (skipped.length ? '跳过已发送的 ' + skipped.length + ' 项' : '') }
     } catch (e) {
       if (mode === 'all') e.resume = uid
-      await save('failed', { error: e.message.slice(0, 220), label: '未完成' })
+      await save('failed', { transfer: null, error: e.message.slice(0, 220), label: '未完成' })
       throw e
     } finally {
       active.delete(uid)
@@ -218,9 +248,27 @@ const Tasks = (() => {
     run,
     history,
     retry,
+    async retryMany(ids) {
+      const wanted = new Set(Array.isArray(ids) ? ids.slice(0, 40) : [])
+      const pending = (await history()).filter(
+        (j) => wanted.has(j.uid) && j.canRetry && j.state === 'failed' && j.safeRetry,
+      )
+      let failed = 0
+      for (const job of pending) {
+        try {
+          await retry(job.uid)
+        } catch {
+          failed++
+        }
+      }
+      return { failed }
+    },
     get active() {
       return active.size
     },
-    clear: async () => remove(await list()),
+    clear: async () => {
+      await remove(await list())
+      await session.remove(Object.keys(Platforms).map((site) => 'failure:' + site))
+    },
   }
 })()

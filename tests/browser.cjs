@@ -14,7 +14,7 @@ self.fetch=async (url,params={})=>{
  const u=new URL(url)
  self.called.push(u.pathname);self.urls.push(u.href)
  const data=u.pathname==='/api/application/info'?{version:'4.0'}:{library:{path:'/mock/'+self.lib,name:self.lib},folders:[{name:'旅行',id:'travel'}]}
- if(u.hostname==='api.github.com')return Response.json({tag_name:'v1.5.0',draft:false,prerelease:false})
+ if(u.hostname==='api.github.com')return Response.json({tag_name:'v1.5.1',draft:false,prerelease:false})
  if(u.pathname==='/api/folder/create'){self.folder=JSON.parse(params.body);return Response.json({status:'success',data:{id:'new'}})}
  if(self.folder&&data.folders)data.folders.push({id:'new',name:self.folder.name})
  if(u.pathname.startsWith('/api/')){
@@ -539,6 +539,9 @@ async function main() {
         {
           id: 80,
           codecs: 'avc1.640033',
+          bandwidth: 2000000,
+          width: 1920,
+          height: 1080,
           baseUrl: trackURL + '30080.m4s?expired',
           backupUrl: [trackURL + '30080.m4s'],
         },
@@ -588,6 +591,27 @@ async function main() {
       const box = await bar.boundingBox()
       await p.mouse.click(box.x + offset, box.y + 13)
     }
+    await ui.locator('#config').click()
+    await ui.locator('[data-site=bili]').click()
+    await p.bringToFront()
+    await ui.evaluate(() => document.querySelector('#videoQuality').click())
+    await wait(async () => (await ui.locator('#variants').textContent()).includes('H.264'))
+    assert.match(await ui.locator('#variants').textContent(), /1080p · H.264 · 约/)
+    assert.equal(requested.length, 0)
+    await ui.locator('[data-value="720"]').click()
+    await ui.locator('#closeSheet').click()
+    const selected = await sw.evaluate(async () => (await settings()).bili)
+    assert.equal(selected.videoQuality, '720')
+    assert.equal(selected.quality, 'page')
+    console.log('PASS B 站分 P 画质预览不读视频正文，视频和图片偏好独立')
+    await sw.evaluate(() => {
+      self.stages = []
+      chrome.storage.onChanged.addListener((changes, area) => {
+        for (const [k, { newValue: j }] of Object.entries(changes))
+          if (area === 'local' && k.startsWith('job:') && j?.state === 'busy')
+            stages.push([j.label, j.transfer])
+      })
+    })
     const beforeDash = (await receipts()).length
     await capture(20)
     await wait(async () => (await receipts()).length === beforeDash + 1)
@@ -595,6 +619,18 @@ async function main() {
     assert.equal(row.website, 'https://www.bilibili.com/video/BV987xyz/?p=2')
     assert.doesNotMatch(row.annotation, /m4s|playurl/)
     assert.ok(requested.some((u) => u.endsWith('?expired')) && requested.some((u) => u.endsWith('30080.m4s')))
+    const stages = await sw.evaluate(() => self.stages)
+    for (const [name, bytes] of [
+      ['视频', videoPart.length],
+      ['音频', audioPart.length],
+    ]) {
+      assert.ok(
+        stages.some(([label, t]) => label.startsWith(name) && t?.loaded === bytes && t?.total === bytes),
+        JSON.stringify(stages),
+      )
+    }
+    assert.ok(stages.some(([label]) => label.includes('正在合并')))
+    console.log('PASS 隔离页面音画字节进度和封装阶段')
     const verifyMovie = (file) => {
       const streams = JSON.parse(
         execFileSync('ffprobe', [
@@ -686,10 +722,45 @@ async function main() {
     })
     assert.deepEqual(files, ['test (1).png', 'test.png'])
     console.log('PASS 本地目录句柄与重名保护')
+    await ui.locator('#keys').click()
+    assert.equal(await ui.locator('#bindings kbd').count(), 3)
+    const keys = await ui.locator('#bindings kbd').allTextContents()
+    assert.ok(!keys.includes('未绑定'), JSON.stringify(keys))
+    await ui.keyboard.press('Escape')
+    const send = (mode) =>
+      sw.evaluate(
+        async (mode) => shortcut(mode, (await chrome.tabs.query({ active: true, currentWindow: true }))[0]),
+        mode,
+      )
+    await p.bringToFront()
+    await p.evaluate(() => document.body.appendChild(document.createElement('input')).focus())
+    assert.equal(await send('video'), false)
+    await p.evaluate(() => document.activeElement.blur())
+    const previous = (await receipts()).length
+    assert.equal(await send('video'), true)
+    await wait(async () => (await receipts()).length === previous + 1)
+    await p.waitForTimeout(600)
+    const beforeFrame = (await rows())[0].uid
+    assert.equal(await send('frame'), true)
+    await wait(async () => {
+      const [task] = await rows()
+      return task.uid !== beforeFrame && task.mode === 'frame' && task.state === 'ok'
+    })
+    assert.equal((await receipts()).length, previous + 1)
+    assert.equal((await rows())[0].skipped, 1)
+    console.log('PASS 绑定三个快捷键、输入框保护、视频与当前帧目标', keys)
+    await ui.evaluate(() => document.querySelector('#diagnose').click())
+    await wait(async () => !(await ui.locator('#copyReport').isDisabled()))
+    const diagnostic = await ui.locator('#report').innerText()
+    assert.match(diagnostic, /Pinterest/)
+    assert.match(diagnostic, /可见 1 处/)
+    assert.doesNotMatch(diagnostic, /https:|pinimg|234567|素材库 [ABC]|mock|test-local|token/)
+    await ui.locator('#closeSheet').click()
+    console.log('PASS 诊断检测当前页，报告不含作品、路径与媒体地址')
     await ui.locator('#upgrade').click()
     await ui.locator('#checkUpdates').click()
     await ui.locator('#applyUpdate').waitFor()
-    assert.match(await ui.locator('#updateStatus').innerText(), /1.5.0/)
+    assert.match(await ui.locator('#updateStatus').innerText(), /1.5.1/)
     console.log('PASS GitHub 更新版本比较')
     await ui.locator('#tasks').click()
     await ui.locator('#clear').click()
@@ -706,6 +777,28 @@ async function main() {
     assert.equal(await p.locator('.shizhen-mount').isVisible(), false)
     assert.equal(await p.locator('.shizhen-extra').isVisible(), true)
     console.log('PASS 旧版残留控件不会抢占点击')
+    await sw.evaluate(() => {
+      self.deny = ['/1/1', '/2/1']
+    })
+    const startCount = (await receipts()).length
+    await gallery('1')
+    await p.bringToFront()
+    assert.equal(await send('image'), true)
+    await wait(async () => (await rows()).some((r) => r.state === 'failed' && r.id === id('1')))
+    await gallery('2')
+    await click()
+    await sw.evaluate(() => {
+      self.deny = []
+    })
+    await ui.locator('#filter').selectOption('failed')
+    await ui.locator('#retryMany').click()
+    await ui.locator('#retryNow').click()
+    await wait(
+      async () =>
+        (await rows()).length === 2 && (await rows()).every((r) => r.state === 'ok' && r.attempts === 2),
+    )
+    assert.equal((await receipts()).length, startCount + 2)
+    console.log('PASS 图片快捷键、两个失败任务确认后批量补采且无重复')
     assert.deepEqual(errors, [])
     console.log('PASS 清除任务与断点，浏览器运行无页面异常')
   } finally {

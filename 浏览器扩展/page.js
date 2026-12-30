@@ -76,10 +76,8 @@
     }
     for (const event of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'dblclick'])
       button.addEventListener(event, (e) => e.stopPropagation())
-    button.addEventListener('click', async (e) => {
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      if (!e.isTrusted || button.disabled || privateArea()) return
+    Bridge.bind(host, root, 'video', button, async () => {
+      if (button.disabled || privateArea()) return
       if (!Bridge.api()) {
         if (confirm('拾帧已更新，刷新此页后即可采集。现在刷新吗？')) location.reload()
         return

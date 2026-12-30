@@ -45,20 +45,24 @@ const LocalFiles = (() => {
     const h = await directory(id)
     return { key: id, name: '本地文件夹', list: [{ id, name: h.name }] }
   }
-  async function save(target, url, meta, kind) {
+  async function save(target, url, meta, kind, sink) {
     if (!is(target.folder) || target.folder !== target.library) throw Error('目标文件夹已变更')
     const h = await directory(target.folder)
     const data = url.startsWith('data:')
-    const res = await fetch(url, {
-      credentials: 'omit',
-      redirect: 'error',
-      referrerPolicy: 'no-referrer',
-      signal: AbortSignal.timeout(120000),
-    })
+    const res = await Transfer.open(
+      url,
+      {
+        credentials: 'omit',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(120000),
+      },
+      sink,
+    )
     if (!res.ok || !res.body) throw Error('无法下载到本地，未保存')
     const declared = res.headers.get('content-type')?.split(';')[0]
     const size = data ? 0 : expectedFileSize(res)
-    const reader = res.body.getReader(),
+    const reader = Transfer.reader(res, data ? null : sink, 'file'),
       parts = []
     let len = 0
     try {

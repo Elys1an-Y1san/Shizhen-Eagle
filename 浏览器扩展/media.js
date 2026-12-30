@@ -183,6 +183,7 @@ function inspectPlayer(mark) {
     text,
     poster: poster.slice(0, 640),
     media,
+    duration: player?.duration || 0,
     gifLabel: /(^|\s)GIF(\s|$)/i.test(host.innerText || ''),
     multi: (post?.querySelectorAll('video').length || 0) > 1,
     streaming:
@@ -267,11 +268,15 @@ const Pick = (() => {
       if (new Set(items.map((x) => x.id)).size > 1 || (payload.multi && !near.length))
         throw Error('有多段视频，请点开要保存的那一段再试')
     }
-    if (quality === '720') {
-      const small = items.filter((x) => x.short && x.short <= 720)
-      if (small.length) items = small
-    }
     items.sort((a, b) => b.pixels - a.pixels || b.rate - a.rate)
+    const variants = items
+      .filter((v) => v.short && v.id === items[0].id)
+      .map((v) => ({
+        short: v.short,
+        codec: v.url.includes('/avc1/') ? 'H.264' : 'MP4',
+        size: Math.round((v.rate * Number(payload.duration)) / 8) || 0,
+      }))
+    items = Transfer.prefer(items, quality)
     const pick = items[0]
     const post = status(payload.link)
     const source = pick.source?.author
@@ -301,7 +306,7 @@ const Pick = (() => {
       .filter((item) => item.id === pick.id)
       .slice(0, 2)
       .map((item) => item.url)
-    return { ...pick, alternates, name, website: source.url, annotation: text }
+    return { ...pick, variants, alternates, name, website: source.url, annotation: text }
   }
   // Retry reads only. Never repeat a library write after an uncertain response.
   async function read(url, alternates, fetchFile) {

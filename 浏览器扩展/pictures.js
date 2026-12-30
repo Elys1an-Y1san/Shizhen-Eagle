@@ -315,11 +315,8 @@
     }
     for (const event of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'dblclick'])
       bar.addEventListener(event, (e) => e.stopPropagation())
-    async function click(e) {
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      if (!current() || !e.isTrusted || inactive() || busy || !inView(root)) return
-      const kind = e.currentTarget === batch ? 'all' : retry || mode
+    async function click(kind) {
+      if (!current() || inactive() || busy || !inView(root)) return
       if (!Bridge.api()) {
         if (confirm('拾帧已更新，刷新此页后即可采集。现在刷新吗？')) location.reload()
         return
@@ -372,8 +369,10 @@
         batch.disabled = false
       }
     }
-    primary.addEventListener('click', click)
-    batch.addEventListener('click', click)
+    Bridge.bind(host, root, mode === 'video' ? 'video' : 'image', primary, (byKey) =>
+      click(byKey ? mode : retry || mode),
+    )
+    Bridge.bind(host, root, 'gallery', batch, () => click('all'))
     mounted.set(root, {
       mode,
       host,

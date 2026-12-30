@@ -168,7 +168,10 @@ function show(focus = true) {
     summary.append(title, job ? job.destination : destination)
     $('next').textContent = job ? t('完成', 'Done') : t('打开 ', 'Open ') + name(site) + ' ↗'
     $('tip').textContent = job
-      ? t('以后可在插件底部重新打开新手引导。', 'Replay the guide from the bottom of the popup.')
+      ? t(
+          '在插件底部查看快捷键或运行采集诊断。视频画质和图片画质可分别设置。',
+          'Find shortcuts and diagnostics at the bottom of the popup. Set video and image quality separately.',
+        )
       : t(
           '已经打开作品了？刷新作品页后再试。采集时可保留本页查看结果。',
           'Already on a post? Reload it first. Keep this tab open to see the result.',

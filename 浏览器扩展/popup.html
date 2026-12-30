@@ -13,7 +13,7 @@
       <div class="brand">
         <img src="mark.svg" width="38" height="38" alt="" />
         <h1>拾帧</h1>
-        <small>1.4.5</small>
+        <small>1.5.0</small>
       </div>
       <button id="status" type="button" aria-label="重新检测 Eagle 和素材库" title="重新检测 Eagle 和素材库">
         <i></i><span id="connection">检测中</span
@@ -115,11 +115,14 @@
           </select>
         </div>
         <div class="row">
-          <span id="quality-title">采集画质</span
+          <span id="quality-title">视频画质</span
           ><button type="button" id="xCheck" hidden title="仅识别当前页可见的视频链接，不下载文件">
             检测视频
           </button>
-          <div class="seg" role="group" aria-labelledby="quality-title">
+          <button id="videoQuality" type="button" aria-haspopup="dialog">
+            <span></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          <div class="seg" id="pictures" role="group" aria-label="图片画质">
             <button type="button" data-quality="page">页面版本</button
             ><button type="button" data-quality="max">最高可用</button>
           </div>
@@ -155,6 +158,7 @@
             <option value="failed">待处理</option>
             <option value="busy">进行中</option>
             <option value="ok">已完成</option></select
+          ><button type="button" id="retryMany" hidden>重试失败项</button
           ><button type="button" id="clear">清空记录</button>
         </div>
         <div id="confirm" hidden>
@@ -166,7 +170,7 @@
       <section id="updates" aria-label="版本更新" hidden>
         <div class="version">
           <img src="mark.svg" alt="" width="54" />
-          <h2>拾帧 <small>1.4.5</small></h2>
+          <h2>拾帧 <small>1.5.0</small></h2>
           <p id="updateStatus" role="status">启动浏览器时自动检查</p>
           <p id="checkTime" hidden></p>
           <div class="updateButtons">
@@ -191,8 +195,52 @@
       </section>
     </main>
     <footer>
-      <span id="scope">平台独立设置</span><button type="button" id="guide">新手引导</button
-      ><span role="status" id="saved">自动保存</span>
+      <span id="scope" class="sr">平台独立设置</span>
+      <button type="button" id="keys" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <rect x="2" y="5" width="20" height="14" rx="3" />
+          <path d="M6 9h.3M10 9h.3M14 9h.3M18 9h.3M6 12h.3M10 12h.3M14 12h.3M18 12h.3M8 15h8" /></svg
+        >快捷键
+      </button>
+      <button type="button" id="diagnose" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5" /></svg>采集诊断
+      </button>
+      <button type="button" id="guide">新手引导</button>
+      <span role="status" id="saved">自动保存</span>
     </footer>
+    <dialog id="sheet" aria-labelledby="sheetTitle">
+      <div class="sheetHead">
+        <h2 id="sheetTitle"></h2>
+        <button id="closeSheet" type="button" aria-label="关闭">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18" /></svg>
+        </button>
+      </div>
+      <section id="qualityPane" hidden>
+        <div id="choices" role="group" aria-label="优先视频画质"></div>
+        <p id="qualityRule">
+          按视频短边选档，优先不超过目标的最高画质。如果全部超出，取最小档。没有尺寸信息时使用来源版本。
+        </p>
+        <div id="variants" role="status"></div>
+        <div id="photoRow" class="row">图片画质</div>
+      </section>
+      <section id="keysPane" hidden>
+        <div id="bindings"></div>
+        <p>优先采集鼠标所在的作品，其次选择正在播放或可见面积最大的作品。输入文字时暂停快捷键。</p>
+        <p>当前帧支持 B 站和 Pinterest。快捷键冲突时，可在浏览器中重新分配。</p>
+        <button class="primary" type="button" id="remap">自定义快捷键 ↗</button>
+      </section>
+      <section id="diagnosisPane" hidden>
+        <div id="report" role="status"></div>
+        <p>报告只含上方检测结果，不包含作品标题、账号、路径或链接。复制后可自行分享。</p>
+        <div class="actions">
+          <button id="refreshReport" type="button">重新检测</button
+          ><button class="primary" type="button" id="copyReport">复制报告</button>
+        </div>
+      </section>
+      <section id="retryPane" hidden>
+        <p id="retryInfo"></p>
+        <button class="primary" type="button" id="retryNow">开始重试</button>
+      </section>
+    </dialog>
   </body>
 </html>

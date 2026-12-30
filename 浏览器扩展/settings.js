@@ -34,6 +34,13 @@ async function settings() {
       ...(id === 'x' ? { gif: old.gif, relay: old.relay, xPhotos: old.xPhotos } : {}),
       ...old[id],
     }
+    const o = result[id]
+    if (
+      id !== 'pin' &&
+      !['360', '480', '720', '1080', '1440', '2160', 'max', 'page'].includes(o.videoQuality)
+    )
+      o.videoQuality =
+        id === 'x' ? (o.quality === '720' ? '720' : 'max') : o.quality === 'max' ? 'max' : 'page'
     for (const k of ['folder', 'tags']) if (typeof result[id][k] !== 'string') result[id][k] = ''
   }
   return result

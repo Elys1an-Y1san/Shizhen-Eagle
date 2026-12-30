@@ -29,19 +29,19 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 **任务中心** 显示最近 40 条记录。整组采集遇到失效图片时可先保存其他图片，稍后回到原作补采。切换素材库后，请先点右上角重新检测。
 
-**[1.4.5](#changelog)**　B 站新增分轨合并。点标题旁的「收视频」存到原来的位置，或点「下载 MP4」直接交给浏览器下载。
+**[1.5.0](#changelog)**　视频与图片可分别选画质，任务中心显示下载进度并可批量重试。弹窗底部新增「快捷键」和「采集诊断」。
 
 <br clear="all">
 
 <a id="install"></a>
 ## 安装教程
 
-**已经装了 1.4.1 至 1.4.4？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
+**已经装了 1.4.1 至 1.4.5？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
 
-1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.4.5.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
+1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.5.0.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
 2. **打开扩展管理页**　按下表复制对应地址，粘贴到浏览器地址栏并回车。
 3. **加载目录**　打开「开发者模式」或「开发人员模式」，点「加载已解压的扩展程序」或「加载解压缩的扩展」。选择 **浏览器扩展** 这一层，里面直接能看到 `manifest.json`。不要选 ZIP 或外层的 Shizhen-Eagle 文件夹。
-4. **确认启用**　看到拾帧 1.4.5 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
+4. **确认启用**　看到拾帧 1.5.0 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
 
 | 浏览器 | 粘贴到地址栏 |
 | --- | --- |
@@ -73,6 +73,18 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 </details>
 
 > 从 1.4.0 或更早版本升级时，先将新版「浏览器扩展」内的文件覆盖到原先加载的同一目录，再点扩展卡片上的重新加载。若浏览器要求确认新增权限，请先核对。
+
+### 画质、快捷键与故障排查
+
+点击「视频画质」选择偏好的短边分辨率。优先使用不超过目标的最高档，如果所有已知档位都超出目标，则选最低档。未提供尺寸时沿用可读取的来源，不做放大或转码。B 站合并仍受下方大小限制。图片画质在同一面板底部设置，Pinterest 在主界面设置。
+
+| 操作 | Windows / Linux | macOS |
+| --- | --- | --- |
+| 收视频 | Alt + Shift + V | ⌥ ⇧ V |
+| 收图片或封面 | Alt + Shift + S | ⌥ ⇧ S |
+| 收当前帧（B 站、Pinterest） | Alt + Shift + F | ⌥ ⇧ F |
+
+快捷键优先选择鼠标所在的作品，输入文字时暂停。冲突时打开「快捷键 → 自定义快捷键」。进度按当前文件或音视频轨道计算。任务失败先检查保存位置，再从「任务中心」重试。会话已失效时点标题回到原作品。需要反馈时使用「采集诊断 → 复制报告」，可先核对内容再分享。
 
 ### 采集范围与隐私
 
@@ -123,6 +135,12 @@ The walkthrough opens once on a fresh install. Select **English** in the upper r
 
 If the manifest is missing, select the inner **浏览器扩展** folder containing manifest.json. If Eagle is offline, start the desktop app, open your library and retry, or use local storage. If controls are missing, refresh the post and wait for the media to load.
 
+### Quality, shortcuts and troubleshooting
+
+Open **视频画质** to set the preferred short edge. The highest known rendition within the target wins. If every known rendition exceeds it, the smallest is preferred. Unknown sizes use available sources. The extension does not upscale video. Set image quality in the same panel, or on the main screen for Pinterest.
+
+Use **Alt + Shift** (Mac **Option + Shift**) with **V** for video, **S** for an image or cover and **F** for a frame on Bilibili or Pinterest. Hover over the desired work first. Shortcuts pause while typing. Check or remap them under **快捷键**. Progress is per file or track. Retry under **任务中心**, or reopen the post if the session expired. **采集诊断 → 复制报告** copies only the displayed diagnostic fields.
+
 ### Limits and privacy
 
 On Bilibili, play the selected part and use **收视频** to save to your configured destination or **下载 MP4** to download directly. The extension reads playback information for that part on click and combines compatible DASH video and AAC audio in your browser. Keep the tab open. Merged downloads and local saves are capped at 2 GiB. Eagle transfers of merged files are capped at 96 MiB. Pinterest requires a direct MP4. HLS, live streams, previews and protected playback are unsupported. Frame capture depends on browser access to the video. Other local saves are limited to 256 MiB per file. Name collisions get numbered suffixes. Only Eagle receives tags and notes.
@@ -139,6 +157,24 @@ No additional software is needed. Upgrades from 1.4.0 or earlier require one man
 
 <a id="changelog"></a>
 ## 更新日志 · Changelog
+
+### 1.5.0 · 画质选择、下载进度与采集诊断
+
+- **画质分开设置**　抖音、小红书、X 和 B 站可分别设置视频与图片偏好。视频提供最高可用和 360p 至 2160p 六档优先级，抖音、小红书和 B 站还可跟随页面。打开 B 站或 X 视频的画质菜单，可查看识别到的版本，信息充分时显示编码和估算大小。Pinterest 保留完整 MP4 和图片选项。
+- **下载进度**　任务中心显示当前阶段、已读字节和平均速度。已知总大小时显示百分比，速度稳定后估算剩余时间。B 站视频、音频和合并分开显示。交给 Eagle 或浏览器后的最终结果请到对应位置查看。
+- **快捷键**　默认按 Alt + Shift + V 收视频，S 收图片或封面，F 收当前帧。三组都使用 Alt + Shift，Mac 使用 ⌥ + ⇧。当前帧支持 B 站和 Pinterest。弹窗底部可查看实际绑定并重新分配。
+- **失败重试**　网络连接失败或部分临时服务器错误会自动重试读取一次。任务中心支持单项续采，有两个以上符合条件的失败任务时可确认后批量重试。跳过已完成项，不自动重复写入。
+- **诊断和界面**　检查页面控件、保存位置、快捷键和近期失败类别。复制报告时不包含标题、账号、路径或链接。优化画质面板、进度条、按压和完成反馈，适配深色、窄窗口及减弱动态效果。
+- **原位升级**　1.4.1 至 1.4.5 可在「更新」中检查并安装。手动升级请覆盖原先加载的「浏览器扩展」目录并重新加载，保留设置。无需新增权限或更新助手。
+
+### 1.5.0 · Video quality, progress and diagnostics
+
+- **Separate preferences** for video and images on Douyin, Xiaohongshu, X and Bilibili. Pick the highest available rendition or a preferred short edge from 360p to 2160p. Follow-page mode is also available outside X. The Bilibili and X quality menus list detected renditions, with codec and size estimates when available. Pinterest keeps its direct MP4 and image options.
+- **Live progress** shows bytes read and average speed. A known length enables percentages and time estimates. Bilibili reports video, audio and merging separately. Check Eagle or the browser download list after handoff.
+- **Shortcuts** default to Alt + Shift + V for video, Alt + Shift + S for the image or cover and Alt + Shift + F for the current frame on Bilibili and Pinterest. Use Option + Shift on Mac. Check or remap assignments under 快捷键.
+- **Retries** repeat a failed connection or eligible temporary server response once. Resume one failed task or confirm a batch of two or more eligible tasks. Completed items are skipped. Writes are never retried automatically.
+- **Diagnostics and layout** cover page controls, destination access, shortcuts and recent failure categories. Copied reports exclude titles, accounts, paths and links. The popup supports dark colors, narrow windows, keyboard focus and reduced motion.
+- **Upgrade in place** from 1.4.1–1.4.5 under 更新. For manual upgrades, overwrite the contents of the same loaded 浏览器扩展 folder and reload. Settings are preserved. No new permissions or updater app are required.
 
 ### 1.4.5 · B 站音画合并与直接下载
 

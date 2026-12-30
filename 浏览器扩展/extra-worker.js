@@ -1,7 +1,11 @@
 'use strict'
 // Runs in the main world on a user click. Return only the selected part's media.
 async function selectedMP4(mark, id) {
-  const el = document.querySelector('[data-sz-media="' + mark + '"]')
+  const el = mark
+    ? document.querySelector('[data-sz-media="' + mark + '"]')
+    : document.querySelector(
+        '#bilibili-player video,.bpx-player-container video,.bpx-player-video-wrap video,#bofqi video',
+      )
   if (!el || el.tagName !== 'VIDEO') return { error: '播放器已切换，请重新选择' }
   if (el.mediaKeys) return { error: '受保护的播放内容无法保存' }
   const urls = [el.currentSrc, el.src, ...Array.from(el.querySelectorAll('source'), (s) => s.src)]
@@ -20,7 +24,7 @@ async function selectedMP4(mark, id) {
   if (!/^\d+$/.test(cid)) return { urls }
   const stillHere = () =>
     el.isConnected &&
-    el.getAttribute('data-sz-media') === mark &&
+    (!mark || el.getAttribute('data-sz-media') === mark) &&
     !el.mediaKeys &&
     location.pathname.split('/')[2] === work &&
     Number(new URL(location.href).searchParams.get('p') || 1) === part
@@ -61,6 +65,7 @@ async function selectedMP4(mark, id) {
     Array.isArray(items)
       ? items.slice(0, 40).map((r) => ({
           id: Number(r.id),
+          short: Math.min(Number(r.width) || 0, Number(r.height) || 0),
           codec: String(r.codecs || '').slice(0, 60),
           bandwidth: Number(r.bandwidth) || 0,
           urls: [r.baseUrl || r.base_url, ...(r.backupUrl || r.backup_url || []).slice(0, 5)].filter(
@@ -125,6 +130,12 @@ function biliTracks(info, quality, local) {
       .slice(0, 40)
       .map((r) => ({
         id: Number(r.id),
+        short:
+          Number(r.short) ||
+          { 16: 360, 32: 480, 64: 720, 74: 720, 80: 1080, 112: 1080, 116: 1080, 120: 2160, 127: 4320 }[
+            r.id
+          ] ||
+          0,
         codec: String(r.codec),
         bandwidth: Number(r.bandwidth) || 0,
         urls: [
@@ -147,7 +158,20 @@ function biliTracks(info, quality, local) {
   const duration = Number(info.duration) || 0
   const score = (r) => (r.codec.startsWith('avc') ? 2 : r.codec.startsWith('av01') ? 0 : 1)
   video.sort((a, b) => b.id - a.id || score(b) - score(a) || b.bandwidth - a.bandwidth)
-  const candidates = quality === 'max' ? video : video.filter((v) => v.id <= info.quality)
+  const candidates =
+    quality === 'page' ? video.filter((v) => v.id <= info.quality) : Transfer.prefer(video, quality)
+  const describe = (v) => ({
+    short: v.short,
+    codec: /^avc/i.test(v.codec)
+      ? 'H.264'
+      : /^av01/i.test(v.codec)
+        ? 'AV1'
+        : v.codec === 'auto'
+          ? 'MP4'
+          : 'HEVC',
+    size:
+      v.bandwidth && duration ? Math.round(((v.bandwidth + (audio[0]?.bandwidth || 0)) * duration) / 8) : 0,
+  })
   const ranked = candidates.length ? candidates : video
   const fit = ranked.find(
     (v) => ((v.bandwidth + (audio[0]?.bandwidth || 0)) * duration) / 8 <= ceiling * 1024 * 1024,
@@ -155,6 +179,8 @@ function biliTracks(info, quality, local) {
   const selected = fit || ranked[0]
   return {
     cid: info.cid,
+    detail: describe(selected),
+    variants: video.map(describe),
     video: selected.urls,
     audio: audio[0]?.urls || [],
     duration,
@@ -178,12 +204,13 @@ async function extraCollect({ mark, note }, sender) {
   const all = await settings(),
     opts = { ...all[platform], links: all.links }
   const download = platform === 'bili' && note.mode === 'download'
+  if (platform === 'bili' && (note.mode === 'video' || download)) opts.quality = opts.videoQuality
   if (download) opts.folder = ''
   const ctx = {
     tabId,
     mark,
     progress: async (label) => {
-      if (platform === 'bili' && (note.mode === 'video' || download))
+      if (note.mode === 'video' || download)
         await chrome.tabs
           .sendMessage(tabId, { type: 'bili-progress', mark, label }, { frameId: 0 })
           .catch(() => {})
@@ -237,6 +264,7 @@ async function extraCollect({ mark, note }, sender) {
           author: Xhs.clean(note.author, 42),
           mode: note.mode,
           kind: '视频',
+          detail: dash.detail,
           dash,
           items: [{ i: 0, id: src.id, url: null }],
         },
@@ -246,18 +274,22 @@ async function extraCollect({ mark, note }, sender) {
   }
   return Tasks.run(Sources.plan(note, platform, opts), ctx)
 }
-async function directClip(url, platform) {
+async function directClip(url, platform, sink) {
   if (!Sources.media(url, platform, true)) throw Error('视频来源已失效')
-  const response = await fetch(url, {
-    credentials: 'omit',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-    signal: AbortSignal.timeout(45000),
-  })
+  const response = await Transfer.open(
+    url,
+    {
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(45000),
+    },
+    sink,
+  )
   if (!response.ok || !response.body) throw Error('视频暂不可读，请播放后重试')
   let checked = false
   const size = expectedFileSize(response),
-    reader = response.body.getReader(),
+    reader = Transfer.reader(response, sink, 'video'),
     parts = []
   let bytes = 0
   try {
@@ -289,7 +321,7 @@ async function directClip(url, platform) {
 
 // Runs in the extension's isolated world. The page's normal CORS rules apply.
 // Keep the media there until muxing completes, then return it in bounded chunks.
-async function assembleBili(job, key, id, filename) {
+async function assembleBili(job, key, id, filename, channel) {
   const limit = job.ceiling * 1024 * 1024
   const tooLarge =
     job.ceiling === 96
@@ -337,11 +369,15 @@ async function assembleBili(job, key, id, filename) {
         continue
       let res
       try {
-        res = await fetch(raw, {
-          credentials: 'omit',
-          redirect: 'error',
-          signal: AbortSignal.timeout(180000),
-        })
+        res = await Transfer.open(
+          raw,
+          {
+            credentials: 'omit',
+            redirect: 'error',
+            signal: AbortSignal.timeout(180000),
+          },
+          channel,
+        )
         if (!res.ok || !res.body) {
           await res.body?.cancel()
           continue
@@ -363,8 +399,8 @@ async function assembleBili(job, key, id, filename) {
           await res.body.cancel()
           throw Error(tooLarge)
         }
-        if (!length) {
-          const reader = res.body.getReader()
+        {
+          const reader = Transfer.reader(res, channel, kind === 'audio' ? 'audio' : 'video')
           let n = 0
           res = new Response(
             new ReadableStream({
@@ -404,6 +440,7 @@ async function assembleBili(job, key, id, filename) {
     }
     const video = await read(job.video, 'video', limit)
     const audio = job.audio.length ? await read(job.audio, 'audio', limit - video.size) : null
+    await Transfer.report(channel, 'merge')
     let result = new Blob([], { type: 'video/mp4' })
     const stream = new WritableStream({
       write({ position, data }) {
@@ -498,7 +535,9 @@ async function mergedClip(plan, tabId, progress) {
   await progress(plan.dash.direct ? '读取视频…' : '读取并合并音画…')
   const filename =
     plan.mode === 'download' ? metadata({ website: plan.website }, plan.opts, plan, null).name : ''
-  const ready = await run(assembleBili, plan.dash, key, plan.id, filename)
+  const ready = await Transfer.relay(tabId, progress.receive, (channel) =>
+    run(assembleBili, plan.dash, key, plan.id, filename, channel),
+  )
   if (!ready?.size) throw Error(ready?.error || '视频页已关闭或发生变化，请重新采集')
   if (ready.download) return
   try {

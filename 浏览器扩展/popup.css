@@ -860,3 +860,235 @@ body:has(#xOptions:not([hidden])) footer:has(#guide) {
     flex-wrap: wrap;
   }
 }
+
+#videoQuality {
+  width: 55%;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  min-height: 36px;
+  font-weight: 500;
+  font-size: 0.79rem;
+  padding: 6px 10px 6px 13px;
+}
+#videoQuality svg {
+  width: 15px;
+}
+footer button {
+  color: var(--secondary);
+  padding: 0 3px;
+  min-height: 24px;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+footer button svg {
+  width: 15px;
+  height: 15px;
+}
+#guide {
+  color: var(--secondary);
+}
+footer button:hover,
+#retryMany {
+  color: var(--orange);
+}
+#saved {
+  white-space: nowrap;
+}
+#sheet {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  padding: 16px 18px 18px;
+  width: min(354px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100% - 24px);
+  box-shadow: 0 16px 42px #0002;
+}
+#sheet::backdrop {
+  background: #11151066;
+}
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+#sheet h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+#closeSheet {
+  padding: 6px;
+  min-width: 32px;
+}
+#choices {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(6, 1fr);
+}
+#choices button {
+  grid-column: span 2;
+}
+#choices button,
+kbd,
+#refreshReport {
+  color: var(--ink);
+  background: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+#choices button {
+  min-height: 36px;
+  padding: 5px;
+}
+#choices button[aria-pressed='true'],
+#sheet .primary {
+  color: var(--contrast);
+  background: var(--active);
+}
+#choices button[aria-pressed='true']:before {
+  content: '✓';
+  color: var(--contrast);
+}
+#choices:has(:nth-child(8)) button:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+#choices:not(:has(:nth-child(8))) button:first-child {
+  grid-column: 1/-1;
+}
+#sheet p {
+  line-height: 1.65;
+  color: var(--secondary);
+  font-size: 0.76rem;
+  margin: 11px 0;
+}
+#sheet .row {
+  margin-top: 0;
+  min-height: 37px;
+  font-size: 0.8rem;
+}
+#sheet .row + .row,
+#photoRow {
+  border-top: 1px solid var(--rule);
+}
+#photoRow {
+  padding-top: 12px;
+}
+#report span {
+  color: var(--secondary);
+  flex-shrink: 0;
+}
+#report strong {
+  text-align: right;
+  font-weight: 550;
+}
+#report textarea {
+  width: 100%;
+  min-height: 158px;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  color: inherit;
+}
+#variants {
+  overscroll-behavior: contain;
+  font-size: 0.75rem;
+  background: var(--muted);
+  color: var(--secondary);
+  padding: 9px 12px;
+  border-radius: 9px;
+  margin: 6px 0 12px;
+  max-height: 105px;
+  overflow: auto;
+}
+#variants div {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+kbd {
+  font: 550 0.755rem system-ui;
+  padding: 3px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  border-bottom-width: 2px;
+}
+#sheet .primary,
+#sheet .actions button {
+  font-size: 0.8rem;
+  padding: 8px 12px;
+}
+#sheet .actions {
+  margin-top: 16px;
+}
+#keysPane .primary,
+#retryPane .primary {
+  width: 100%;
+  margin-top: 6px;
+}
+article .transfer {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.toolbar button {
+  padding-inline: 5px;
+}
+@media (max-width: 355px) {
+  footer button svg {
+    display: none;
+  }
+  #videoQuality {
+    width: 48%;
+  }
+  #choices button {
+    font-size: 0.72rem;
+    gap: 3px;
+  }
+  #sheet {
+    padding: 12px;
+  }
+  #sheet .seg {
+    width: 63%;
+  }
+}
+@media (hover: hover) {
+  #closeSheet:hover,
+  #choices button[aria-pressed='false']:hover {
+    background: var(--btn);
+    color: var(--orange);
+  }
+  #videoQuality:hover {
+    border-color: var(--secondary);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sheet[open] {
+    animation: sheetIn 175ms var(--ease-out);
+  }
+  #sheet[open]::backdrop {
+    animation: shadeIn 140ms ease-out;
+  }
+  #videoQuality:hover svg {
+    transform: translateY(1px);
+  }
+  #choices button[aria-pressed='true']:before {
+    animation: enter 145ms var(--ease-out);
+  }
+  progress::-webkit-progress-value {
+    transition: width 180ms linear;
+  }
+}
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+@keyframes shadeIn {
+  from {
+    opacity: 0;
+  }
+}

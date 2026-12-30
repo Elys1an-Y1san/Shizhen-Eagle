@@ -91,7 +91,11 @@ function inspectDyPlayer(mark, expected, mode, quality) {
     return list
   }
   if (mode === 'video') {
-    const add = (s, score) => {
+    const add = (s, score, dimensions = s) => {
+      const short = Math.min(
+        Number(dimensions?.width || dimensions?.videoWidth) || 0,
+        Number(dimensions?.height || dimensions?.videoHeight) || 0,
+      )
       for (const u of urls(s)) {
         if (/\.(?:m3u8|mpd|m4s)(?:[?#]|$)|\/(?:dash|hls)\//i.test(u)) result.segmented = true
         if (!/^(?:https?:)?\/\/[\w-]+\.douyinvod\.com\//i.test(u)) {
@@ -100,13 +104,15 @@ function inspectDyPlayer(mark, expected, mode, quality) {
           continue
         }
         const existing = result.videos.find((t) => t.url === u)
-        if (existing) existing.score = Math.max(existing.score, score)
-        else if (result.videos.length < 48) result.videos.push({ url: u, score })
+        if (existing) {
+          existing.score = Math.max(existing.score, score)
+          existing.short ||= short
+        } else if (result.videos.length < 48) result.videos.push({ url: u, score, short })
       }
     }
 
     if (video) {
-      add(video.currentSrc, 80)
+      add(video.currentSrc, 80, video)
       add(video.src, 79)
       for (const source of video.querySelectorAll('source')) add(source.src, 77)
     }
@@ -119,7 +125,7 @@ function inspectDyPlayer(mark, expected, mode, quality) {
         if (rate && !rate.isH265 && !rate?.is_h265 && !rate?.isDash && !rate?.is_dash)
           add(
             rate.playAddr || rate.play_addr,
-            quality === 'max' ? 100 + (Number(rate.bitRate || rate.bit_rate || rate.bitrate) || 0) : 50,
+            quality !== 'page' ? 100 + (Number(rate.bitRate || rate.bit_rate || rate.bitrate) || 0) : 50,
           )
       }
   } else if (Array.isArray(item?.images) && item.images.length <= 80) {
@@ -131,7 +137,7 @@ function inspectDyPlayer(mark, expected, mode, quality) {
 }
 // Serialized by executeScript for the isolated world. Only extension scripts
 // (mp4.js, douyin.js) share this world. Never relay file bytes through the site.
-async function readDyClip(url, mark, id, timeout, range) {
+async function readDyClip(url, mark, id, timeout, range, sink) {
   const page = typeof document !== 'undefined'
   const player = url === null
   if (player ? !page : !url || Douyin.clipUrl(url, id) !== url) return { error: 'invalid' }
@@ -153,14 +159,18 @@ async function readDyClip(url, mark, id, timeout, range) {
   let r
   try {
     // Keep the tab's ordinary request context. Never copy cookies or override its origin.
-    r = await fetch(url, {
-      credentials: 'omit',
-      redirect: player ? 'follow' : 'error',
-      cache: 'no-store',
-      ...(range ? { headers: { Range: 'bytes=0-' } } : {}),
-      ...(page ? {} : { referrerPolicy: 'no-referrer' }),
-      signal: AbortSignal.timeout(timeout),
-    })
+    r = await Transfer.open(
+      url,
+      {
+        credentials: 'omit',
+        redirect: player ? 'follow' : 'error',
+        cache: 'no-store',
+        ...(range ? { headers: { Range: 'bytes=0-' } } : {}),
+        ...(page ? {} : { referrerPolicy: 'no-referrer' }),
+        signal: AbortSignal.timeout(timeout),
+      },
+      sink,
+    )
     const stop = async (error) => {
       await r.body?.cancel().catch(() => {})
       return { error }
@@ -178,7 +188,7 @@ async function readDyClip(url, mark, id, timeout, range) {
     } catch {
       return stop('partial')
     }
-    const reader = r.body.getReader(),
+    const reader = Transfer.reader(r, sink, 'video'),
       chunks = []
     let len = 0,
       valid = false
@@ -250,18 +260,27 @@ const DyCollector = (() => {
     }
     if (mode === 'video') {
       const found = new Map()
-      for (const row of Array.isArray(data.videos) ? data.videos.slice(0, 48) : []) {
+      const choices = Transfer.prefer(
+        (Array.isArray(data.videos) ? data.videos.slice(0, 48) : []).filter((r) =>
+          Douyin.clipUrl(r?.url, note.id),
+        ),
+        quality,
+      )
+      for (const row of choices) {
         const url = Douyin.clipUrl(row?.url, note.id)
         if (url) found.set(url, Math.max(found.get(url) || 0, Number(row.score) || 0))
       }
-      const hasPlayer = data.hasPlayer === true
+      const hasPlayer = data.hasPlayer === true && !(Number(quality) && choices[0]?.short)
       if (!found.size && !hasPlayer)
         throw Error(
           data.segmented
             ? '只检测到分片播放，目前需要完整 MP4'
             : '未找到可用的 MP4，请在抖音作品详情页播放后重试',
         )
-      const videos = [...found.keys()].sort((a, b) => found.get(b) - found.get(a))
+      const edge = (url) => choices.find((r) => Douyin.clipUrl(r.url, note.id) === url)?.short || 0
+      const videos = [...found.keys()].sort(
+        (a, b) => (Number(quality) && edge(b) - edge(a)) || found.get(b) - found.get(a),
+      )
       return { note, items: [{ i: 0, id: note.id + '|' + quality }], videos, hasPlayer }
     }
     for (const row of raw.rows) {
@@ -329,17 +348,18 @@ const DyCollector = (() => {
       }
       if (url === null) await progress('读取网页播放地址…')
       else if (index) await progress('尝试其他播放源 ' + (index + 1) + ' / ' + candidates.length)
-      const fromTab = async (range) => {
-        const replies = await chrome.scripting
-          .executeScript({
-            world: 'ISOLATED',
-            target,
-            func: readDyClip,
-            args: [url, mark, id, remaining(), range],
-          })
-          .catch(() => null)
-        return replies?.[0]?.result || { error: 'changed' }
-      }
+      const fromTab = async (range) =>
+        Transfer.relay(tabId, progress.receive, async (key) => {
+          const replies = await chrome.scripting
+            .executeScript({
+              world: 'ISOLATED',
+              target,
+              func: readDyClip,
+              args: [url, mark, id, remaining(), range, key],
+            })
+            .catch(() => null)
+          return replies?.[0]?.result || { error: 'changed' }
+        })
       let result = await fromTab(true)
       if (result.error === 'range') result = await fromTab(false)
       if (result.error === 'changed') throw Error(changed)
@@ -351,7 +371,7 @@ const DyCollector = (() => {
           errors.add('invalid')
           continue
         }
-        const direct = await readDyClip(directUrl, mark, id, remaining(), false)
+        const direct = await readDyClip(directUrl, mark, id, remaining(), false, progress.receive)
         if (result.large && direct.error) errors.add('large')
         result = direct
       }

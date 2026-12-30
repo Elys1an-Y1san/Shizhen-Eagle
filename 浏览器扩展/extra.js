@@ -56,7 +56,7 @@
    --surface:#282e37;--ink:#f3f6fb;--edge:#505c6c;--focus:#a1e3ff;--hover:#154560;
    --success:#92efc8;--success-bg:#163e32;--error:#ffb5ac;--error-bg:#522523;--busy:#ffd59a;--busy-bg:#48321e
  }
- :host([data-title]) button{background:var(--surface);transition-property:transform;box-shadow:none;border:0;border-radius:6px;min-height:23px;padding:0 8px;white-space:nowrap;color:var(--ink);font:550 12px/1.3 system-ui}
+ :host([data-title]) button{background:var(--surface);transition-property:transform,background-color,color;box-shadow:none;border:0;border-radius:6px;min-height:23px;padding:0 8px;white-space:nowrap;color:var(--ink);font:550 12px/1.3 system-ui}
  :host([data-title]) button:hover,:host([data-title]) button:focus-visible{background:var(--hover);color:var(--focus)}
  :host([data-title]) button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
  :host([data-title]) button[data-state=done]{color:var(--success);background:var(--success-bg)}
@@ -207,10 +207,8 @@
       b.type = 'button'
       b.textContent = label
       bar.append(b)
-      b.onclick = async (e) => {
-        e.preventDefault()
-        e.stopImmediatePropagation()
-        if (!e.isTrusted || busy || !el.isConnected) return
+      Bridge.bind(host, el, mode === 'one' || mode === 'cover' ? 'image' : mode, b, async () => {
+        if (busy || fullscreen() || !el.isConnected) return
         busy = true
         hold = true
         clearTimeout(timer)
@@ -277,15 +275,17 @@
             if (!res?.ok) throw Error(res?.error || '未收到确认')
             b.textContent = res.label
           } else {
-            if (!pin && (mode === 'video' || mode === 'download')) {
+            if (mode === 'video' || mode === 'download') {
               b.textContent = '识别中…'
               unlisten = Bridge.listen((msg) => {
                 if (msg.type === 'bili-progress' && msg.mark === mark)
-                  b.textContent = msg.label.includes('合并')
-                    ? '合并中…'
-                    : msg.label.includes('保存') || msg.label.includes('写入') || msg.label.includes('发送')
-                      ? '保存中…'
-                      : '采集中…'
+                  b.textContent = /%|重试/.test(msg.label)
+                    ? msg.label.replace('网络异常，', '')
+                    : msg.label.includes('合并')
+                      ? '合并中…'
+                      : msg.label.includes('保存') || msg.label.includes('写入') || msg.label.includes('发送')
+                        ? '保存中…'
+                        : '采集中…'
               })
             }
             el.setAttribute('data-sz-media', mark)
@@ -323,7 +323,7 @@
             tip.textContent ? 6800 : 2400,
           )
         }
-      }
+      })
       b.title = label
     }
     if (video) {

@@ -163,6 +163,7 @@ const RedVideo = (() => {
         priority: Number(row.priority) || 0,
         mp4: /\.mp4$/i.test(new URL(url).pathname),
         avc: /264|avc/i.test(row.codec),
+        short: Math.min(Number(row.width) || 0, Number(row.height) || 0),
         pixels: (+row.width || 0) * (+row.height || 0),
         rate: +row.rate || 0,
       })
@@ -181,7 +182,7 @@ const RedVideo = (() => {
       if (data.blob) throw Error('只检测到临时播放地址，请在新标签页单独打开这篇笔记，再试一次')
       throw Error('尚未读到视频来源，请等播放器加载后重试')
     }
-    return list
+    return Transfer.prefer(list, quality)
   }
   async function inspect(tabId, id, mark, quality) {
     const results = await chrome.scripting
@@ -196,7 +197,7 @@ const RedVideo = (() => {
       })
     return candidates(results?.[0]?.result, id, quality)
   }
-  async function prepare(list) {
+  async function prepare(list, sink) {
     // A directly linked MP4 can be sent to Eagle as-is. Blob players may expose
     // multiple short-lived variants. Check the selected file before any library write.
     const limit = 24 * 1024 * 1024
@@ -205,13 +206,17 @@ const RedVideo = (() => {
       if (mp4 && (priority === 6 || !new URL(url).hostname.endsWith('.xhscdn.com'))) return { url, file: url }
       if (!new URL(url).hostname.endsWith('.xhscdn.com')) continue
       try {
-        const r = await fetch(url, {
-          credentials: 'omit',
-          redirect: 'error',
-          cache: 'no-store',
-          referrerPolicy: 'no-referrer',
-          signal: AbortSignal.timeout(20000),
-        })
+        const r = await Transfer.open(
+          url,
+          {
+            credentials: 'omit',
+            redirect: 'error',
+            cache: 'no-store',
+            referrerPolicy: 'no-referrer',
+            signal: AbortSignal.timeout(20000),
+          },
+          sink,
+        )
         if (!r.ok || !r.body) {
           failure = '视频地址不可用（' + r.status + '），请刷新笔记'
           await r.body?.cancel()
@@ -229,7 +234,7 @@ const RedVideo = (() => {
           await r.body.cancel()
           return { url, file: url }
         }
-        const reader = r.body.getReader(),
+        const reader = Transfer.reader(r, sink, 'video'),
           chunks = []
         let len = 0
         for (;;) {

@@ -11,12 +11,14 @@ function load(files) {
     TextEncoder,
     crypto,
     AbortSignal,
+    performance,
+    setTimeout,
     chrome: { runtime: { onMessage: { addListener() {} } } },
     fetch: async () => {
       throw Error('禁止实际网络请求')
     },
   })
-  for (const file of files)
+  for (const file of ['transfer', ...files])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../浏览器扩展', file + '.js'), 'utf8'), ctx)
   return (expr) => vm.runInContext(expr, ctx)
 }
@@ -160,6 +162,8 @@ function updateFixture() {
     Tasks: { active: 0 },
     LocalFiles: { entry: async () => null },
     AbortSignal,
+    performance,
+    setTimeout,
   })
   const api = vm.runInContext(
     fs.readFileSync(path.join(__dirname, '../浏览器扩展/updates.js'), 'utf8') + '\nUpdates',
@@ -239,4 +243,49 @@ test('B 站分轨只接受当前分 P 的视频和音频，拒绝其他来源与
     () => run("biliTracks({...info,audio:[{id:30280,codec:'mp4a',urls:[video]}]},'max',true)"),
     /音轨/,
   )
+})
+
+test('按短边挑选，优先不超目标，缺档时使用最小可用版本', () => {
+  const run = load([])
+  run('const renditions=[{short:0},{short:1080},{short:540},{short:2160}]')
+  assert.equal(run("Transfer.prefer(renditions,'720')[0].short"), 540)
+  assert.equal(run("Transfer.prefer(renditions,'360')[0].short"), 540)
+  assert.equal(run("Transfer.prefer([{short:0}],'1080').length"), 1)
+  assert.equal(run("Transfer.prefer(renditions,'max')===renditions"), true)
+})
+test('503 可重试一次，403、Retry-After 和写入请求不重试', async () => {
+  const run = load([])
+  run("let calls=0,retries=0;fetch=async()=>new Response('',{status:++calls===1?503:200})")
+  assert.equal((await run("Transfer.open('https://example.org',{},()=>retries++)")).status, 200)
+  assert.equal(run('calls'), 2)
+  assert.equal(run('retries'), 1)
+  run("fetch=async()=>{calls++;return new Response('',{status:403})}")
+  assert.equal((await run("Transfer.open('https://example.org',{})")).status, 403)
+  run("fetch=async()=>{calls++;return new Response('',{status:503,headers:{'retry-after':'60'}})}")
+  assert.equal((await run("Transfer.open('https://example.org',{})")).status, 503)
+  await assert.rejects(run("Transfer.open('https://example.org',{method:'POST'})"))
+  assert.equal(run('calls'), 4)
+})
+test('长度未知时只报告实收字节，长度已知时报告实际速度', async () => {
+  const run = load([])
+  run('let clock=0;performance={now:()=>clock+=500};const events=[]')
+  await run("Transfer.reader(new Response('abc'),m=>events.push(m)).read()")
+  await run("Transfer.reader(new Response('abcd',{headers:{'Content-Length':'4'}}),m=>events.push(m)).read()")
+  assert.deepEqual(JSON.parse(run('JSON.stringify(events)')), [
+    { stage: 'video', loaded: 3, total: 0, rate: 6 },
+    { stage: 'video', loaded: 4, total: 4, rate: 8 },
+  ])
+})
+test('旧版独立平台配置只读继承，未改动的设置不会回写', async () => {
+  const run = load(['settings'])
+  run(
+    "const old={links:false,x:{folder:'user',quality:'720',gif:'mp4',relay:true,xPhotos:true},bili:{folder:'local:sample',quality:'max',tags:'a',naming:'id'}};chrome.storage={local:{get:async d=>({...d,...old})}}",
+  )
+  const opts = await run('settings()')
+  assert.equal(opts.x.videoQuality, '720')
+  assert.equal(opts.bili.videoQuality, 'max')
+  assert.equal(opts.x.relay, true)
+  assert.equal(opts.bili.folder, 'local:sample')
+  assert.equal(opts.links, false)
+  assert.equal(run('old.x.videoQuality'), undefined)
 })
