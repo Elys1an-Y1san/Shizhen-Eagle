@@ -291,7 +291,7 @@
       primary.lastChild.textContent = title
       primary.dataset.state = ''
       batch.hidden = mode !== 'one' || (!isDy && count <= 1)
-      if (!batch.hidden) batch.lastChild.textContent = isDy ? '收整组' : '收整篇 · ' + count
+      if (!batch.hidden) batch.lastChild.textContent = isDy ? '收整组' : '收整篇 (' + count + ')'
       tip.textContent = ''
       hover()
     }

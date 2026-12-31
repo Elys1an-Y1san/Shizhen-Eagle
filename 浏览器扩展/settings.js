@@ -78,3 +78,53 @@ function metadata(meta, opts, source, index) {
   )
   return meta
 }
+
+// Keep the form and its focus synchronous. Only outgoing text is duplicated during a fade.
+function fadeText(fn, ids) {
+  if (document.documentElement.dataset.keyboard || matchMedia('(prefers-reduced-motion: reduce)').matches)
+    return fn()
+  const old = ids.map((id) => {
+    const el = document.getElementById(id),
+      rect = el.getBoundingClientRect(),
+      css = getComputedStyle(el)
+    const copy = document.createElement('div')
+    copy.setAttribute('aria-hidden', 'true')
+    copy.textContent = el.textContent
+    Object.assign(copy.style, {
+      position: 'fixed',
+      pointerEvents: 'none',
+      left: rect.left + 'px',
+      top: rect.top + 'px',
+      width: rect.width + 'px',
+      height: rect.height + 'px',
+      overflow: 'hidden',
+      font: css.font,
+      fontFamily: css.fontFamily,
+      fontSize: css.fontSize,
+      fontWeight: css.fontWeight,
+      lineHeight: css.lineHeight,
+      letterSpacing: css.letterSpacing,
+      color: css.color,
+      textWrap: css.textWrap,
+    })
+    return { copy, el }
+  })
+  fn()
+  for (const { el, copy } of old) {
+    if (el.textContent === copy.textContent) continue
+    document.body.append(copy)
+    copy
+      .animate([{ opacity: 0.85 }, { opacity: 0, transform: 'translateY(-4px)' }], {
+        duration: 125,
+        fill: 'forwards',
+      })
+      .finished.finally(() => copy.remove())
+    el.animate(
+      [
+        { opacity: 0, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 225, delay: 75, fill: 'backwards', easing: 'ease-out' },
+    )
+  }
+}

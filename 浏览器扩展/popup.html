@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>拾帧 · 采集工作台</title>
+    <title>拾帧采集设置</title>
+    <link rel="stylesheet" href="platforms.css" />
     <link rel="stylesheet" href="popup.css" />
     <script defer src="settings.js"></script>
     <script defer src="popup.js"></script>
@@ -13,7 +14,7 @@
       <div class="brand">
         <img src="mark.svg" width="38" height="38" alt="" />
         <h1>拾帧</h1>
-        <small>1.5.1</small>
+        <small>1.6.0</small>
       </div>
       <button id="status" type="button" aria-label="重新检测 Eagle 和素材库" title="重新检测 Eagle 和素材库">
         <i></i><span id="connection">检测中</span
@@ -45,37 +46,20 @@
       <div role="alert" id="problem" hidden></div>
       <fieldset disabled id="settings" aria-label="采集设置">
         <div class="platforms" role="group" aria-label="分别设置各平台">
-          <button type="button" data-site="dy" aria-pressed="true">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                fill="currentColor"
-                stroke="none"
-                d="M14 2h3a5 5 0 0 0 5 5v3.6a9 9 0 0 1-5-1.5v6.1a6.7 6.7 0 1 1-8-6.6v3.7a3.15 3.15 0 1 0 4.35 2.9V2Z"
-              /></svg
-            >抖音
+          <button type="button" data-site="dy" title="抖音" aria-label="抖音" aria-pressed="true">
+            <i aria-hidden="true" class="logo dy"></i>
           </button>
-          <button type="button" data-site="red">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <rect x="4" y="3" width="16" height="18" rx="4" />
-              <path d="M8 3v18m4-12h4m-4 4h2" /></svg
-            >小红书
+          <button type="button" data-site="red" title="小红书" aria-label="小红书" aria-pressed="false">
+            <i aria-hidden="true" class="logo red"></i>
           </button>
-          <button type="button" data-site="x" aria-label="X">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M3 3h5l13 18h-5zM4 21l6.4-7.7M14 10l6-7" />
-            </svg>
+          <button type="button" data-site="x" title="X" aria-label="X" aria-pressed="false">
+            <i aria-hidden="true" class="logo x"></i>
           </button>
-          <button type="button" data-site="bili" aria-label="哔哩哔哩" title="哔哩哔哩">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <rect x="2" y="6" width="20" height="15" rx="4" />
-              <path d="m7 2 4 4m6-4-4 4M8 12v3m8-3v3" /></svg
-            >B站
+          <button type="button" data-site="bili" title="哔哩哔哩" aria-label="哔哩哔哩" aria-pressed="false">
+            <i aria-hidden="true" class="logo bili"></i>
           </button>
-          <button type="button" data-site="pin" title="Pinterest" aria-label="Pinterest">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="10" />
-              <path d="m9 21 3-11m-4 3c-3-7 10-10 9-2-.2 5-5 6-6 2" /></svg
-            >Pin
+          <button type="button" data-site="pin" title="Pinterest" aria-label="Pinterest" aria-pressed="false">
+            <i aria-hidden="true" class="logo pin"></i>
           </button>
         </div>
         <div class="heading"><label for="folder">保存位置</label><span id="library"></span></div>
@@ -147,7 +131,7 @@
               role="switch"
               aria-describedby="privacyHint"
           /></label>
-          <p id="privacyHint">对所有平台生效。关闭后仍保留来源网页。</p>
+          <p id="privacyHint">关闭后只保留作品页链接。此设置适用于所有平台。</p>
         </div>
       </fieldset>
       <section id="history" hidden aria-label="采集任务">
@@ -170,8 +154,9 @@
       <section id="updates" aria-label="版本更新" hidden>
         <div class="version">
           <img src="mark.svg" alt="" width="54" />
-          <h2>拾帧 <small>1.5.1</small></h2>
-          <p id="updateStatus" role="status">启动浏览器时自动检查</p>
+          <h2>拾帧 <small>1.6.0</small></h2>
+          <p id="updateStatus" role="status">下次启动浏览器时检查更新</p>
+          <progress id="installProgress" aria-label="更新进度" hidden></progress>
           <p id="checkTime" hidden></p>
           <div class="updateButtons">
             <button type="button" id="checkUpdates">检查更新</button>
@@ -179,15 +164,14 @@
           </div>
         </div>
         <div class="row"><strong>启动时检查</strong><span class="autoCheck">已开启</span></div>
-        <p>每次启动浏览器检查一次。发现新版时，工具栏会显示 ↑，由你决定何时安装。</p>
-        <p id="updateTip" hidden>
-          首次更新需选择当前加载的「浏览器扩展」目录。验证签名后自动重载，保留采集设置。
-        </p>
+        <p>每次启动浏览器检查一次。工具栏显示 ↑ 时，有新版本可用。</p>
+        <p id="updateTip" hidden>首次更新需要选择原来的「浏览器扩展」文件夹。设置和记录会保留。</p>
         <div class="row">
           <a
             target="_blank"
             rel="noreferrer"
             href="https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest"
+            id="releaseLink"
             >查看发行说明 ↗</a
           >
           <button type="button" id="chooseUpdate" hidden>重新选择安装目录</button>
@@ -218,7 +202,7 @@
       <section id="qualityPane" hidden>
         <div id="choices" role="group" aria-label="优先视频画质"></div>
         <p id="qualityRule">
-          按视频短边选档，优先不超过目标的最高画质。如果全部超出，取最小档。没有尺寸信息时使用来源版本。
+          优先选不超过目标的最高清晰度。所有版本都更大时选最小的，无法识别尺寸时保留页面版本。
         </p>
         <div id="variants" role="status"></div>
         <div id="photoRow" class="row">图片画质</div>

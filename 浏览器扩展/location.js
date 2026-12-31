@@ -1,7 +1,7 @@
 'use strict'
 const site = location.hash.slice(1)
 if (Object.hasOwn(Platforms, site)) {
-  document.getElementById('title').textContent = Platforms[site] + ' · 保存到本地'
+  document.getElementById('title').textContent = Platforms[site] + ' 保存到本地'
   document.getElementById('choose').onclick = async () => {
     const status = document.getElementById('result')
     try {
@@ -16,7 +16,11 @@ if (Object.hasOwn(Platforms, site)) {
 if (site === 'update') {
   const choose = document.getElementById('choose'),
     result = document.getElementById('result')
-  document.title = '拾帧 · 安装更新'
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const stage = changes.updateStage?.newValue
+    if (area === 'session' && stage && choose.disabled) result.textContent = stage.text
+  })
+  document.title = '拾帧 安装更新'
   document.getElementById('title').textContent = '确认安装位置'
   document.getElementById('explain').textContent =
     '选择管理页里拾帧当前加载的「浏览器扩展」目录并允许编辑。签名和目录验证通过后会更新扩展并自动重载。请不要选择素材目录。'

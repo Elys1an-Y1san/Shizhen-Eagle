@@ -41,9 +41,9 @@ function folders() {
   const local = value.startsWith('local:')
   const choices = []
   if (library)
-    choices.push(new Option('Eagle · 未分类', ''), ...library.list.map((f) => new Option(f.name, f.id)))
+    choices.push(new Option('Eagle 未分类', ''), ...library.list.map((f) => new Option(f.name, f.id)))
   else choices.push(new Option('Eagle 未连接', ''))
-  if (o.localId) choices.push(new Option('本地 · ' + o.localName, o.localId))
+  if (o.localId) choices.push(new Option('本地文件夹 / ' + o.localName, o.localId))
   const missing = !local && value && !library?.list.some((f) => f.id === value)
   if (missing) choices.push(new Option('原文件夹不可用，请重新选择', value))
   if (library) choices.push(new Option('＋ 在 Eagle 新建文件夹…', '@create'))
@@ -122,7 +122,7 @@ async function check(refresh = false) {
     library = await message('check', { refresh })
     $('connection').textContent = 'Eagle 已连接'
     $('status').dataset.kind = 'online'
-    $('status').title = 'Eagle ' + library.version + ' · 重新检测素材库'
+    $('status').title = 'Eagle ' + library.version + '，点击重新检测素材库'
     $('library').textContent = library.name
     folders()
   } catch (e) {
@@ -151,17 +151,14 @@ function quality() {
     b.setAttribute('aria-pressed', String(b.dataset.quality === (o.quality === 'max' ? 'max' : 'page')))
   for (const b of $('choices').children)
     b.setAttribute('aria-pressed', String(b.dataset.value === o.videoQuality))
-  const picture = o.quality === 'max' ? '优先原图' : '页面图片'
-  $('qualityHint').textContent =
-    picture +
-    ' · ' +
-    {
-      x: '可检测当前页视频，不会下载。',
-      bili: '分轨自动合并，长视频可点「下载 MP4」。',
-      dy: '可在画质菜单中单独设置图片。',
-      red: '列表封面仍为缩略图。',
-      pin: '视频仅支持完整 MP4。',
-    }[site]
+  const picture = o.quality === 'max' ? '图片优先保存原图。' : '图片按页面版本保存。'
+  $('qualityHint').textContent = {
+    x: '点击「检测视频」可检查当前帖子，不会下载。',
+    bili: '音画自动合并。长视频建议用「下载 MP4」。',
+    dy: picture + '可在画质菜单中更改。',
+    red: picture + '列表封面为缩略图。',
+    pin: '仅支持有完整 MP4 文件的视频。',
+  }[site]
 }
 function platform(id) {
   site = id
@@ -175,7 +172,7 @@ function platform(id) {
   $('gif').value = opts.x.gif
   for (const k of ['relay', 'xPhotos']) $(k).checked = opts.x[k]
   $('links').checked = opts.links
-  $('scope').textContent = sites[site] + ' · 独立设置'
+  $('scope').textContent = sites[site] + '设置'
   quality()
   if (!$('status').disabled) folders()
 }
@@ -231,7 +228,7 @@ function render() {
     empty.append(
       $('tasks').querySelector('svg').cloneNode(true),
       el('b', rows.length ? '没有匹配的任务' : '还没有采集记录'),
-      el('p', rows.length ? '换个筛选条件试试。' : '在作品左上角点击采集，进度会显示在这里。'),
+      el('p', rows.length ? '换个筛选条件试试。' : '在作品页点击采集，这里会显示进度。'),
     )
     const action = el('button', rows.length ? '显示全部任务' : '跟着引导采集')
     action.type = 'button'
@@ -280,7 +277,7 @@ function render() {
     meta.append(
       el(
         'span',
-        sites[row.platform] + ' · ' + (row.format || row.kind) + ' · ' + row.done.length + '/' + row.total,
+        sites[row.platform] + '  ' + (row.format || row.kind) + '  ' + row.done.length + '/' + row.total,
       ),
       el('time', time),
     )
@@ -299,14 +296,14 @@ function render() {
             row.attempts > 1 ? '第 ' + row.attempts + ' 次采集' : '',
           ]
             .filter(Boolean)
-            .join(' · '),
+            .join('  '),
           'details',
         ),
       )
     if (row.state === 'ok' && inside.childElementCount) {
       const toggle = el('button', '', 'disclose')
       toggle.type = 'button'
-      toggle.setAttribute('aria-label', '任务详情 · ' + row.title)
+      toggle.setAttribute('aria-label', '查看任务详情 ' + row.title)
       details.id = 'job-' + row.uid
       toggle.setAttribute('aria-controls', details.id)
       toggle.append($('videoQuality').querySelector('svg').cloneNode(true))
@@ -386,8 +383,8 @@ function view(tasks, upgrade = false) {
   $('confirm').hidden = true
   error()
   if (upgrade) {
-    $('scope').textContent = 'GitHub · 稳定版'
-    $('saved').textContent = '签名验证'
+    $('scope').textContent = 'GitHub 稳定版'
+    $('saved').textContent = 'GitHub'
     return
   }
   if (tasks) {
@@ -426,7 +423,7 @@ async function init() {
   $('config').onclick = () => view(false)
   for (const b of document.querySelectorAll('[data-site]'))
     b.onclick = () => {
-      platform(b.dataset.site)
+      fadeText(() => platform(b.dataset.site), ['qualityHint', 'quality-title', 'library'])
       feedback($('folder').parentElement)
       chrome.storage.local.set({ lastPlatform: site })
     }
@@ -571,41 +568,81 @@ async function initUpdates() {
     check = $('checkUpdates'),
     apply = $('applyUpdate')
   let state,
+    stageTimeout,
     busy = false
   function render(next, notice) {
     state = next
     const available = !!state?.available && state.latest !== chrome.runtime.getManifest().version
-    for (const id of ['newVersion', 'applyUpdate', 'updateTip', 'chooseUpdate']) $(id).hidden = !available
+    const signed = available && Number.isSafeInteger(state.asset) && state.asset > 0
+    $('newVersion').hidden = !available
+    $('releaseLink').textContent = available && !signed ? '下载 ZIP 并查看说明 ↗' : '查看发行说明 ↗'
+    for (const id of ['applyUpdate', 'updateTip', 'chooseUpdate']) $(id).hidden = !signed
     time.hidden = !state?.checked
     if (state?.checked)
       time.textContent =
-        '上次检查 · ' +
+        '上次检查 ' +
         new Date(state.checked).toLocaleString('zh-CN', {
           month: 'short',
           day: 'numeric',
           hour: '2-digit',
           minute: '2-digit',
         })
-    status.textContent =
-      notice ||
-      (available ? '新版本 ' + state.latest + ' 可用' : state ? '已是最新稳定版' : '启动浏览器时自动检查')
+    const message = available
+      ? signed
+        ? '可以升级到 ' + state.latest
+        : state.latest + ' 暂未提供签名包，请下载 ZIP。'
+      : state
+        ? '已是最新稳定版'
+        : '下次启动浏览器时检查更新'
+    status.textContent = notice ? (available ? '上次检测到 ' + state.latest + '。' : '') + notice : message
+    status.dataset.kind = notice ? 'error' : available ? 'available' : ''
     feedback(status)
   }
   async function read() {
-    const data = await chrome.storage.local.get(['updateState', 'updateNotice'])
-    if (!busy) render(data.updateState, data.updateNotice)
+    const data = await chrome.storage.local.get(['updateState', 'updateNotice', 'updateRetryAt'])
+    const { updateStage } = await chrome.storage.session.get('updateStage').catch(() => ({}))
+    if (busy) return
+    render(
+      data.updateState,
+      data.updateRetryAt && data.updateRetryAt < Date.now() && data.updateNotice
+        ? '可以重新检查更新。'
+        : data.updateNotice,
+    )
+    if (updateStage && Date.now() - updateStage.at < 60000) progress(updateStage.text)
   }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && (changes.updateState || changes.updateNotice)) read()
+    if (area === 'session' && changes.updateStage) {
+      const text = changes.updateStage.newValue?.text
+      if (text) progress(text)
+      else if (!busy) {
+        progress('')
+        read()
+      }
+    }
   })
   $('upgrade').onclick = () => view(false, true)
   const choose = () => chrome.tabs.create({ url: chrome.runtime.getURL('location.html#update') })
   $('chooseUpdate').onclick = choose
+  function progress(text) {
+    clearTimeout(stageTimeout)
+    if (text && !busy)
+      stageTimeout = setTimeout(() => {
+        progress('')
+        read()
+      }, 61000)
+    check.disabled = apply.disabled = $('chooseUpdate').disabled = !!text
+    $('installProgress').hidden = !text
+    if (text) {
+      status.textContent = text
+      status.dataset.kind = ''
+      feedback(status)
+    }
+  }
   async function run(install) {
     if (busy) return
     busy = true
-    check.disabled = apply.disabled = $('chooseUpdate').disabled = true
-    status.textContent = install ? '正在验证并安装…' : '正在检查…'
+    progress(install ? '正在准备更新…' : '正在检查 GitHub 稳定版…')
     try {
       const result = await message(install ? 'update-apply' : 'update-check', { version: state?.latest })
       if (result.needsFolder) {
@@ -614,10 +651,11 @@ async function initUpdates() {
       } else if (result.updated) status.textContent = '更新完成，正在重新加载…'
       else render(result)
     } catch (e) {
-      status.textContent = e.message
+      const { updateState } = await chrome.storage.local.get('updateState')
+      render(updateState, e.message)
     } finally {
       busy = false
-      check.disabled = apply.disabled = $('chooseUpdate').disabled = false
+      progress('')
     }
   }
   check.onclick = () => run(false)
@@ -632,7 +670,7 @@ function bytes(n) {
 function describe({ short, codec, size }) {
   return [short ? short + 'p' : '', codec, size > 0 && Number.isFinite(size) ? '约 ' + bytes(size) : '']
     .filter(Boolean)
-    .join(' · ')
+    .join('  ')
 }
 function updateProgress(article, row) {
   const progress = article.querySelector('progress'),
@@ -653,7 +691,7 @@ function updateProgress(article, row) {
       }
     }
   }
-  article.querySelector('.transfer').textContent = parts.join(' · ')
+  article.querySelector('.transfer').textContent = parts.join('  ')
 }
 const retryable = () => rows.filter((row) => row.state === 'failed' && row.canRetry && row.safeRetry)
 function initTools() {
@@ -670,7 +708,7 @@ function initTools() {
   $('closeSheet').onclick = () => $('sheet').close()
   $('sheet').onclose = () => revision++
   $('videoQuality').onclick = async () => {
-    const rev = open('qualityPane', sites[site] + ' · 优先视频画质')
+    const rev = open('qualityPane', sites[site] + '视频画质')
     $('choices').replaceChildren()
     for (const value of [
       ...(site === 'x' ? [] : ['page']),
@@ -700,7 +738,7 @@ function initTools() {
     if (rev !== revision) return
     const list = [...new Set((result?.variants || []).map(describe))].slice(0, 12)
     variants.textContent = list.length
-      ? '当前页来源 · 编码自动选择'
+      ? '页面可用版本，自动选择编码'
       : '打开对应视频并播放，可查看页面提供的版本。'
     for (const item of list) variants.append(el('div', item))
   }
@@ -733,7 +771,7 @@ function initTools() {
     try {
       const { lines } = await message('diagnose', { site })
       if (rev !== revision) return
-      report = lines.map((line) => line.join(' · ')).join('\n')
+      report = lines.map((line) => line.join('  ')).join('\n')
       $('report').replaceChildren()
       for (const [name, value] of lines) {
         const row = el('div', '', 'row')

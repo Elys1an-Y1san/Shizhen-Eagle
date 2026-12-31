@@ -14,7 +14,7 @@ self.fetch=async (url,params={})=>{
  const u=new URL(url)
  self.called.push(u.pathname);self.urls.push(u.href)
  const data=u.pathname==='/api/application/info'?{version:'4.0'}:{library:{path:'/mock/'+self.lib,name:self.lib},folders:[{name:'旅行',id:'travel'}]}
- if(u.hostname==='api.github.com')return Response.json({tag_name:'v1.5.2',draft:false,prerelease:false})
+ if(u.hostname==='api.github.com')return Response.json({tag_name:'v1.6.1',draft:false,prerelease:false,assets:[{id:42,name:'shizhen-update.json',state:'uploaded'}]})
  if(u.pathname==='/api/folder/create'){self.folder=JSON.parse(params.body);return Response.json({status:'success',data:{id:'new'}})}
  if(self.folder&&data.folders)data.folders.push({id:'new',name:self.folder.name})
  if(u.pathname.startsWith('/api/')){
@@ -77,14 +77,101 @@ async function main() {
       await welcome({ reason: 'install' })
     })
     assert.equal(ctx.pages().filter((tab) => tab.url() === guideURL).length, 1)
+    await guide.locator('#question').waitFor()
+    assert.equal(await guide.locator('#source .poster:visible').count(), 5)
+    assert.ok(await guide.locator('#scene').isHidden())
     await guide.locator('#language').click()
     assert.equal(await guide.locator('html').getAttribute('lang'), 'en')
     await guide.locator('#language').click()
-    await guide.locator('#meter').click()
-    await guide.locator('#checklist').waitFor()
+    const progress = guide.locator('#progress')
+    const activeStep = progress.locator('[aria-current=step]')
+    assert.equal(await progress.locator('li:visible').count(), 4)
+    assert.match(await activeStep.innerText(), /选择平台/)
+    assert.equal(await progress.locator('button').count(), 0)
+    const steps = await progress
+      .locator('li')
+      .evaluateAll((items) => items.map((e) => e.getBoundingClientRect().top))
+    assert.equal(new Set(steps).size, 1)
+    const noChange = await sw.evaluate(() => chrome.storage.local.get(null))
+    await guide.bringToFront()
+    await guide.emulateMedia({ reducedMotion: 'no-preference' })
+    await guide.locator('#source input[value=bili]').check()
+    await guide.locator('.outgoing .lens img').waitFor({ state: 'attached' })
     await guide.keyboard.press('Escape')
-    assert.ok(await guide.locator('#checklist').isHidden())
+    assert.equal(await guide.locator('.outgoing').count(), 0)
+    assert.equal(await guide.locator('#source input:checked').inputValue(), 'bili')
+    assert.match(await activeStep.innerText(), /练习采集/)
+    await guide.locator('#source input[value=bili]').hover()
+    // Include the normally click-through tooltip in the paint-order hit test.
+    const hitTest = await guide.addStyleTag({
+      content: '#source label::after {pointer-events:auto!important;animation:none!important}',
+    })
+    assert.ok(
+      await guide.locator('#source input[value=bili]').evaluate((input) => {
+        const label = input.parentElement
+        const rect = label.getBoundingClientRect()
+        const tip = getComputedStyle(label, '::after')
+        const onTop = document.elementFromPoint(rect.left + rect.width / 2, rect.bottom + 17)
+        return tip.content.includes('哔哩哔哩') && onTop === label
+      }),
+    )
+    await hitTest.evaluate((el) => el.remove())
+    await guide.click('#allSites')
+    await guide.locator('.departing .stage').waitFor({ state: 'attached' })
+    assert.equal(await guide.locator('.outgoing .lens img').count(), 1)
+    await guide.emulateMedia({ reducedMotion: 'reduce' })
+    await guide.locator('.outgoing').waitFor({ state: 'detached' })
+    assert.equal(await guide.locator('main > .stage > #scene:empty').count(), 1)
+    await guide.locator('#source input[value=x]').check()
+    assert.equal(await guide.locator('.outgoing').count(), 0)
+    await progress.getByRole('button', { name: '选择平台' }).click()
+    assert.equal(await guide.locator('.outgoing').count(), 0)
+    await guide.emulateMedia({ reducedMotion: 'no-preference' })
+    console.log('PASS 四步横向常驻，平台名称高于模拟网页，双向转场可中断并遵循减弱动态效果设置')
+    for (const key of ['dy', 'x', 'bili', 'pin', 'red']) {
+      await guide.locator('#source input[value=' + key + ']').check()
+      await guide.click('#reset')
+      await guide.locator('#cue').waitFor()
+      assert.ok(await guide.locator('#welcome').isHidden())
+      if (key === 'pin') {
+        await guide.click('#pinSave')
+        assert.match(await guide.innerText('#notice'), /画板/)
+        await guide.click('[data-take=image]')
+      } else if (key === 'red') {
+        await guide.click('[data-dir="1"]')
+        await guide.click('[data-take=one]')
+        assert.match(await guide.innerText('#practiceResult'), /第 2 张/)
+        await guide.click('[data-take=all]')
+        assert.match(await guide.innerText('#practiceResult'), /3 张/)
+      } else {
+        if (key === 'x') {
+          await guide.click('[data-take=video]')
+          assert.match(await guide.innerText('#notice'), /先播放/)
+        }
+        await guide.click('.play')
+        if (key === 'bili') {
+          await guide.click('#full')
+          assert.ok(await guide.locator('.controls').isHidden())
+          await guide.keyboard.press('Escape')
+          await guide.click('[data-take=frame]')
+        } else await guide.click('[data-take=video]')
+      }
+      assert.equal(await guide.innerText('#heading'), '练习完成')
+      assert.equal(await guide.locator('.confetti').count(), 0)
+    }
+    await guide.click('#allSites')
+    await guide.locator('#question').waitFor()
+    await guide.locator('.outgoing').waitFor({ state: 'detached' })
+    assert.equal(await guide.locator('main > .stage > #scene:empty').count(), 1)
+    assert.ok(await guide.locator('#cue').isHidden())
     await guide.locator('#source input[value=red]').check()
+    assert.deepEqual(await sw.evaluate(() => chrome.storage.local.get(null)), noChange)
+    assert.equal((await sw.evaluate(() => self.receipts)).length, 0)
+    console.log('PASS 五个模拟页练习、翻页及全屏退出，不改变设置和素材库')
+    assert.ok(await guide.locator('#source input[value=red]').isChecked())
+    await guide.locator('#next').click()
+    await progress.getByRole('button', { name: '练习采集' }).click()
+    assert.match(await activeStep.innerText(), /练习采集/)
     assert.ok(await guide.locator('#source input[value=red]').isChecked())
     await guide.locator('#next').click()
     await guide.locator('#target').selectOption('travel')
@@ -178,12 +265,32 @@ async function main() {
       }, c)
       await p.waitForTimeout(330)
     }
+    // Headless tabs may all report visible. Simulate returning from a real site.
+    await guide.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, value: true }))
     for (const c of ['a', 'a', 'b', 'a']) {
       await gallery(c)
       await click()
     }
     assert.equal((await receipts()).length, 2)
     await wait(async () => (await guide.locator('#heading').innerText()) === '采集完成')
+    assert.equal(await guide.locator('.finishMark').count(), 1)
+    assert.equal(await guide.locator('.confetti').count(), 0)
+    await guide.bringToFront()
+    await guide.evaluate(() => {
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await guide.locator('.confetti').waitFor()
+    assert.equal(
+      await guide.locator('.confetti').evaluate((el) => getComputedStyle(el).pointerEvents),
+      'none',
+    )
+    await guide.emulateMedia({ reducedMotion: 'reduce' })
+    await guide.locator('.confetti').waitFor({ state: 'detached' })
+    await guide.emulateMedia({ reducedMotion: 'no-preference' })
+    await guide.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    assert.equal(await guide.locator('.confetti').count(), 0)
+    console.log('PASS 后台采集成功后切回教程播放一次彩花，可立即停止且不遮挡按钮')
     await guide.locator('#next').click()
     await wait(() => guide.isClosed())
     const replayPromise = ctx.waitForEvent('page', { timeout: 4000 })
@@ -622,7 +729,7 @@ async function main() {
     await p.bringToFront()
     await ui.evaluate(() => document.querySelector('#videoQuality').click())
     await wait(async () => (await ui.locator('#variants').textContent()).includes('H.264'))
-    assert.match(await ui.locator('#variants').textContent(), /1080p · H.264 · 约/)
+    assert.match(await ui.locator('#variants').textContent(), /1080p\s+H.264\s+约/)
     assert.equal(requested.length, 0)
     await ui.locator('[data-value="720"]').click()
     await ui.locator('#closeSheet').click()
@@ -786,7 +893,7 @@ async function main() {
     await ui.locator('#upgrade').click()
     await ui.locator('#checkUpdates').click()
     await ui.locator('#applyUpdate').waitFor()
-    assert.match(await ui.locator('#updateStatus').innerText(), /1.5.2/)
+    assert.match(await ui.locator('#updateStatus').innerText(), /1.6.1/)
     console.log('PASS GitHub 更新版本比较')
     await ui.locator('#tasks').click()
     await ui.locator('#clear').click()

@@ -18,23 +18,57 @@ const Updates = (() => {
     if (available) await chrome.action.setBadgeBackgroundColor({ color: '#BB451F' })
     await chrome.action.setBadgeText({ text: available ? '↑' : '' })
   }
+  function limited(until) {
+    const time = new Date(until).toLocaleTimeString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    })
+    return Error('GitHub 暂时限制请求，请在 ' + time + ' 后重试。也可直接查看发行说明。')
+  }
+  async function checkLimit(res) {
+    if (![403, 429].includes(res?.status)) return
+    const now = Date.now()
+    const retry = res.headers.get('retry-after')
+    const wait = Number(retry) > 0 ? now + Number(retry) * 1000 : Date.parse(retry)
+    const reset = Number(res.headers.get('x-ratelimit-reset')) * 1000
+    const until = Math.min(now + 86400000, wait > now ? wait : reset > now ? reset + 1000 : now + 60000)
+    await storage.set({ updateRetryAt: until, updateNotice: limited(until).message })
+    throw limited(until)
+  }
+  async function stage(text) {
+    // Session data is visible across the popup and directory confirmation tab.
+    if (!chrome.storage.session) return
+    if (text) await chrome.storage.session.set({ updateStage: { text, at: Date.now() } }).catch(() => {})
+    else await chrome.storage.session.remove('updateStage').catch(() => {})
+  }
   async function latest() {
+    const { updateRetryAt } = await storage.get('updateRetryAt')
+    if (updateRetryAt > Date.now()) throw limited(updateRetryAt)
+    if (updateRetryAt) await storage.remove(['updateRetryAt'])
     const res = await fetch(api + 'latest', {
       credentials: 'omit',
       redirect: 'error',
       cache: 'no-store',
       signal: AbortSignal.timeout(13000),
     }).catch(() => null)
-    if (!res?.ok)
-      throw Error(
-        [403, 429].includes(res?.status) ? '检查过于频繁，请稍后重试' : '暂时无法连接 GitHub，请稍后重试',
-      )
-    const release = await res.json()
+    await checkLimit(res)
+    if (!res?.ok) throw Error('暂时无法连接 GitHub，请稍后重试')
+    const release = await res.json().catch(() => null)
+    if (!release) throw Error('无法读取发行信息，请稍后重试')
     const v = /^v(\d{1,5}\.\d{1,5}\.\d{1,5})$/.exec(release.tag_name)?.[1]
     if (!v || release.draft || release.prerelease || v.split('.').some((n) => Number(n) > 65535))
       throw Error('没有可用的稳定版本')
-    const asset = release.assets?.find((a) => a.name === 'shizhen-update.json' && a.state === 'uploaded')
-    const state = { latest: v, available: newer(v), checked: Date.now(), asset: asset?.id || null }
+    const asset =
+      Array.isArray(release.assets) &&
+      release.assets.find((a) => a.name === 'shizhen-update.json' && a.state === 'uploaded')
+    const state = {
+      latest: v,
+      available: newer(v),
+      checked: Date.now(),
+      asset: Number.isSafeInteger(asset?.id) && asset.id > 0 ? asset.id : null,
+    }
     await storage.set({ updateState: state, updateNotice: '' })
     await badge(state.available)
     return state
@@ -64,12 +98,14 @@ const Updates = (() => {
   })
   async function download(state) {
     if (!Number.isSafeInteger(state.asset) || state.asset <= 0) throw Error('此版本未提供签名包，请下载 ZIP')
+    await stage('正在下载 ' + state.latest + ' 的更新包…')
     const res = await fetch(api + 'assets/' + state.asset, {
       headers: { Accept: 'application/octet-stream' },
       credentials: 'omit',
       cache: 'no-store',
       signal: AbortSignal.timeout(25000),
     }).catch(() => null)
+    await checkLimit(res)
     if (!res?.ok || !res.body) throw Error('更新包下载失败，请稍后重试')
     const parts = []
     let total = 0
@@ -78,6 +114,7 @@ const Updates = (() => {
       if (total > 8 * 1024 * 1024) throw Error('更新包超出大小限制')
       parts.push(chunk)
     }
+    await stage('正在验证签名和版本…')
     const envelope = JSON.parse(await new Blob(parts).text())
     const payload = decode(envelope.payload)
     const key = await crypto.subtle
@@ -191,7 +228,19 @@ const Updates = (() => {
     if (Tasks.active) throw Error('采集中，请在任务完成后再更新')
     const dir = await LocalFiles.entry('install-dir')
     if (!dir || (await dir.queryPermission({ mode: 'readwrite' })) !== 'granted') return { needsFolder: true }
-    const state = await check()
+    const { updateState: cached, updateRetryAt } = await storage.get(['updateState', 'updateRetryAt'])
+    if (updateRetryAt > Date.now()) throw limited(updateRetryAt)
+    // A check followed by an install should not spend a second API request.
+    const age = Date.now() - cached?.checked
+    const state =
+      cached?.latest === version &&
+      newer(version) &&
+      cached.available &&
+      cached.asset &&
+      age >= 0 &&
+      age < 60000
+        ? cached
+        : await check()
     if (!state.available) return state
     if (state.latest !== version) throw Error('发布版本已变化，请重新确认')
     if (applying) throw Error('已有更新正在进行')
@@ -199,14 +248,21 @@ const Updates = (() => {
     try {
       if (Tasks.active) throw Error('采集中，请在任务完成后再更新')
       const files = await download(state)
+      await stage('正在核对安装目录…')
       await confirmFolder(dir)
+      if (Tasks.active) throw Error('采集中，请在任务完成后再更新')
+      await stage('正在写入新版，请勿关闭浏览器…')
       await commit(dir, files)
       setTimeout(() => chrome.runtime.reload(), 500)
       return { updated: true }
     } catch (e) {
       applying = false
-      if (e instanceof DOMException) throw Error('无法写入，请重新授权原安装目录')
+      if (e instanceof SyntaxError || e.name === 'InvalidCharacterError')
+        throw Error('更新包不完整，已停止更新')
+      if (e instanceof DOMException) throw Error('无法完成更新，请检查安装目录授权')
       throw e
+    } finally {
+      await stage('')
     }
   }
   return {

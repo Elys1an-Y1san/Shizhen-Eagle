@@ -289,3 +289,47 @@ test('旧版独立平台配置只读继承，未改动的设置不会回写', as
   assert.equal(opts.links, false)
   assert.equal(run('old.x.videoQuality'), undefined)
 })
+
+test('限流期间遵守重试时间，保留上次成功的版本和徽标，恢复后清除提示', async () => {
+  const { api, ctx, state, requests } = updateFixture()
+  await api.check()
+  const normal = ctx.fetch
+  for (const status of [403, 429]) {
+    const previous = state.updateState
+    const before = requests.length
+    ctx.fetch = async (url) => {
+      requests.push(url)
+      const headers =
+        status === 403
+          ? { 'x-ratelimit-reset': String(Math.ceil(Date.now() / 1000) + 90) }
+          : { 'retry-after': '90' }
+      return new Response('', { status, headers })
+    }
+    await assert.rejects(api.check(), /GitHub.*重试/)
+    assert.ok(state.updateRetryAt > Date.now() + 80000)
+    assert.deepEqual(state.updateState, previous)
+    assert.equal(state.badge, '↑')
+    await assert.rejects(api.check(), /重试/)
+    assert.equal(requests.length, before + 1)
+    state.updateRetryAt = Date.now() - 1
+    ctx.fetch = normal
+    await api.check()
+    assert.equal(state.updateNotice, '')
+    assert.equal(state.updateRetryAt, undefined)
+  }
+})
+test('升级复用刚刚检查的版本，不重复请求，拒绝损坏的签名包', async () => {
+  const { api, ctx, requests } = updateFixture()
+  ctx.LocalFiles.entry = async () => ({ queryPermission: async () => 'granted' })
+  await api.check()
+  ctx.Blob = Blob
+  ctx.DOMException = DOMException
+  ctx.fetch = async (url) => {
+    requests.push(url)
+    return new Response('not JSON')
+  }
+  await assert.rejects(api.apply('1.4.2'), /不完整/)
+  assert.equal(requests.length, 2)
+  assert.match(requests[1], /assets\/1$/)
+  assert.equal(api.applying, false)
+})

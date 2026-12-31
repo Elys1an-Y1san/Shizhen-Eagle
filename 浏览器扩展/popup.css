@@ -2,12 +2,12 @@
 :root {
   width: 390px;
   color-scheme: light;
-  --bg: #fbfaf7;
-  --surface: #fffefa;
-  --ink: #20231f;
-  --secondary: #63645f;
-  --muted: #efeee9;
-  --rule: #deded6;
+  --bg: #f9f9fa;
+  --surface: #ffffff;
+  --ink: #1c1e22;
+  --secondary: #5a5e66;
+  --muted: #ecedf0;
+  --rule: #dcdde2;
   --orange: #bd401b;
   --accent: #eb5b2b;
   --good: #08644a;
@@ -16,7 +16,7 @@
   --active: #242724;
   --contrast: #faf9f4;
   --error: #ffede3;
-  --btn: #ebeae4;
+  --btn: #e9eaed;
 }
 * {
   box-sizing: border-box;
@@ -504,21 +504,21 @@ progress {
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #1d201f;
-    --surface: #292c2a;
-    --ink: #f5f3eb;
-    --secondary: #babdb6;
-    --rule: #434640;
-    --muted: #303431;
+    --bg: #17181b;
+    --surface: #25262a;
+    --ink: #f4f5f7;
+    --secondary: #bbbdc4;
+    --rule: #42444a;
+    --muted: #303136;
     --accent: #fe9566;
     --orange: #ff996e;
-    --active: #f2eee6;
-    --contrast: #252a26;
+    --active: #edeef1;
+    --contrast: #232429;
     --focus: #ffab7b;
     --error: #442821;
     --good: #8cdebf;
     --bad: #ffac94;
-    --btn: #3d423f;
+    --btn: #3b3d44;
   }
 }
 @media (max-width: 350px) {
@@ -608,20 +608,35 @@ nav button {
 }
 .platforms {
   display: grid;
-  grid-template-columns: 1.1fr 1.3fr 0.62fr 1fr 1fr;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   isolation: isolate;
 }
 .platforms button {
   font-size: 0.78rem;
   gap: 4px;
-  padding: 6px 2px;
+  padding: 4px 2px;
   position: relative;
   min-width: 0;
 }
-.platforms svg {
-  height: 16px;
-  width: 16px;
+.platforms .logo {
+  --logo: 23px;
+  opacity: 0.77;
 }
+.platforms .logo.x {
+  border-radius: 23%;
+  box-shadow: 0 0 0 1px #ffffff28;
+}
+.platforms [aria-pressed='true'] .logo,
+.platforms button:hover .logo {
+  opacity: 1;
+}
+.platforms [aria-pressed='true']:before {
+  background: var(--surface);
+  box-shadow:
+    0 2px 5px #0a101322,
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 68%, var(--rule));
+}
+
 .platforms [aria-pressed='true'],
 .seg [aria-pressed='true'] {
   background: none;
@@ -767,10 +782,6 @@ input[type='text']:disabled {
   .platforms button {
     font-size: 0.745rem;
   }
-  .platforms [data-site='red'] svg,
-  .platforms [data-site='dy'] svg {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   button,
@@ -791,7 +802,7 @@ input[type='text']:disabled {
       box-shadow var(--motion) ease;
   }
   @media (hover: hover) {
-    .platforms button:hover svg,
+    .platforms button:hover .logo,
     nav button:hover svg {
       transform: translateY(-1px);
     }
@@ -1244,5 +1255,67 @@ nav button:after {
       opacity: 0;
       transform: translateY(6px);
     }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  header:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(circle, var(--accent) 1.3px, transparent 1.6px) 0 0/9px 9px;
+    mask-image:
+      radial-gradient(ellipse 35% 100% at 51% 0%, #000, transparent),
+      linear-gradient(116deg, transparent 41%, #000 50%, transparent 59%);
+    mask-size:
+      100% 100%,
+      230% 100%;
+    mask-composite: intersect;
+    animation: matrix 6s ease-in-out infinite;
+  }
+  @keyframes matrix {
+    0% {
+      mask-position:
+        center,
+        100% 0;
+      opacity: 0;
+    }
+    40% {
+      opacity: 0.9;
+    }
+    80%,
+    100% {
+      mask-position:
+        center,
+        0% 0;
+      opacity: 0;
+    }
+  }
+  .platforms .logo {
+    transition:
+      transform 0.2s var(--ease-out),
+      opacity 0.2s;
+  }
+  .platforms button:active .logo {
+    transform: scale(0.9);
+  }
+}
+#installProgress {
+  width: 155px;
+  height: 4px;
+  accent-color: var(--accent);
+  margin: 7px auto;
+}
+#updateStatus[data-kind='error'] {
+  color: var(--bad);
+}
+#updateStatus[data-kind='available'] {
+  color: var(--good);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  #installProgress {
+    display: none;
   }
 }

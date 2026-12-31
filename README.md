@@ -2,13 +2,17 @@
 
 <img src="浏览器扩展/icon128.png" alt="" width="76">
 
-# 拾帧 · Shizhen
+# 拾帧 Shizhen
 
-**把网页上的一张图、一段视频或一帧画面，存进 Eagle 或本地文件夹。**
+**在作品页收图片、视频和当前帧，存到 Eagle 或本地文件夹。**
 
-Save images, clips and still frames to Eagle or a folder on your computer.
+Save images, videos and still frames from the page to Eagle or a local folder.
 
-[下载安装包 · Download](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest)　·　[安装教程](#install)　·　[新手引导](#start)　·　[插件内更新](#updates)　·　[更新日志 · Changelog](#changelog)　·　[English](#english)
+**[下载 1.6.0 安装包 / Download ZIP](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip)**　 [发行说明 / Release notes](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/tag/v1.6.0)
+
+[安装教程](#install)　 [四步练习](#start)　 [插件内更新](#updates)　 [更新日志](#changelog)　 [English](#english)
+
+<img src="screenshots/guide.jpg" width="100%" alt="拾帧 1.6.0 的五个平台练习入口 / Choose one of five sites to practice a capture">
 
 </div>
 
@@ -16,7 +20,7 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 <img align="right" src="设置预览.png" width="285" alt="拾帧采集设置，示例素材库 / Example library">
 
-### 从一条作品开始
+### 选择要保存的素材
 
 打开作品详情，在图片、播放器或 B 站视频标题旁选择需要的素材。每个平台可以使用不同的保存目录、标签、命名和画质。
 
@@ -29,21 +33,19 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 **任务中心** 显示最近 40 条记录。整组采集遇到失效图片时可先保存其他图片，稍后回到原作补采。切换素材库后，请先点右上角重新检测。
 
-**[1.5.1](#changelog)**　点平台图标，选保存位置，再试一次采集。新版三步引导和任务详情支持键盘操作与减弱动态效果。
+**画质与快捷键**　视频和图片可分别设置画质。点弹窗底部的「快捷键」查看当前按键，采集失败时用「采集诊断」检查页面和连接。
 
-**1.5.0**　视频与图片可分别选画质，任务中心显示下载进度并可批量重试。弹窗底部新增「快捷键」和「采集诊断」。
+**已安装 1.4.1 至 1.5.1？**　直接点 **更新 → 检查更新 → 立即更新**。保留旧版和原安装目录。[如何保留设置升级](#updates)
 
 <br clear="all">
 
 <a id="install"></a>
 ## 安装教程
 
-**已经装了 1.4.1 至 1.5.0？** 打开拾帧 → 更新 → 检查更新 → 立即更新。选择当前加载的「浏览器扩展」目录，验证通过后自动重载。不要卸载旧版。[查看更新说明](#updates)
-
-1. **解压安装包**　从 [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest) 下载 **Shizhen-Eagle-v1.5.1.zip**。完整解压到一个长期保留的位置。双击 **安装指南.html** 可离线查看本教程、复制管理地址和本机目录。两个 Install 启动器只是快捷入口，打不开也可以直接使用 HTML。
+1. **解压安装包**　下载 [Shizhen-Eagle-v1.6.0.zip](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip)，完整解压到长期保留的位置。打开 **安装指南.html** 可离线查看步骤、复制管理地址和目录路径。两个 Install 启动器可帮你打开指南并定位文件夹。
 2. **打开扩展管理页**　按下表复制对应地址，粘贴到浏览器地址栏并回车。
 3. **加载目录**　打开「开发者模式」或「开发人员模式」，点「加载已解压的扩展程序」或「加载解压缩的扩展」。选择 **浏览器扩展** 这一层，里面直接能看到 `manifest.json`。不要选 ZIP 或外层的 Shizhen-Eagle 文件夹。
-4. **确认启用**　看到拾帧 1.5.1 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
+4. **确认启用**　看到拾帧 1.6.0 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
 
 | 浏览器 | 粘贴到地址栏 |
 | --- | --- |
@@ -53,13 +55,16 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 | 其他 Chromium 浏览器 | 从菜单进入「扩展程序 → 管理扩展程序」 |
 
 <a id="start"></a>
-## 新手引导 · 第一次采集
+## 第一次采集
 
-首次安装会打开引导页。可以直接跳过，或在弹窗底部点击 **新手引导**。任务中心没有记录时也可以点 **跟着引导采集**。重看不会重置原有设置。
+首次安装会打开教程。升级后想试新版，在弹窗底部点 **新手引导**。重看时会直接进入当前平台的练习，点 **全部平台** 可以回到封面页。右上角的 **English** 可切换教程语言。
 
-1. **选平台**　点击小红书等平台图标，再点「选择保存位置」。点击顶部进度可查看全部步骤。五个平台可分别设置保存位置，其他平台仍可正常使用。
-2. **选保存位置**　打开 Eagle 桌面端和素材库，选择目标文件夹并点「保存并继续」。没有 Eagle 时，选「选择本地文件夹…」，点「选择并保存位置」并允许编辑。请选择专门的素材目录，与插件安装目录分开。此处会保存实际设置。
-3. **试一次**　点「打开小红书」，进入图文笔记，将鼠标移到大图上，点左上角「收当前图」。引导页保留打开时会显示采集结果。在「任务中心」查看来源和位置。本地保存后到指定目录查看，发送给 Eagle 后请到素材库确认。
+1. **选择平台**　从五张封面选一个。顶部一直显示四个步骤，点已完成的步骤可返回。
+2. **练习采集**　在模拟网页跟着提示操作。抖音和 X 先播放，小红书可翻页，B 站在视频标题旁收当前帧，Pinterest 把鼠标移到大图上。练习不下载文件，也不写入素材库。
+3. **保存位置**　选 Eagle 文件夹并点「保存并继续」，或选「选择本地文件夹…」并授权一个独立的素材目录。这一步会保存当前平台的设置。
+4. **实际采集**　打开真实作品页并采集。例如在 B 站播放视频，退出全屏后点标题旁的「收当前帧」。保留教程页，切回来查看结果。打开「任务中心」可核对来源和保存位置。
+
+![在模拟的 B 站页面中，提示指向视频标题旁的收当前帧按钮](screenshots/capture.jpg)
 
 <details>
 <summary>遇到问题？查看安装与首次采集排查</summary>
@@ -73,8 +78,6 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 | 目录授权失效 | 在「保存位置」重新授权素材目录。更新时请授权浏览器详情页列出的扩展目录。 |
 
 </details>
-
-> 从 1.4.0 或更早版本升级时，先将新版「浏览器扩展」内的文件覆盖到原先加载的同一目录，再点扩展卡片上的重新加载。若浏览器要求确认新增权限，请先核对。
 
 ### 画质、快捷键与故障排查
 
@@ -96,20 +99,28 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 - 扩展在支持的网站注入采集控件，读取相关媒体域名，使用本机 Eagle 接口或授权文件夹。更新检查访问 GitHub，采集设置和历史不会随检查发送。只采集你有权保存的素材。
 
 <a id="updates"></a>
-## 插件内更新 · In-extension updates
+## 插件内更新
 
-每次正常启动浏览器配置时，拾帧从 GitHub 检查一次稳定版。新开窗口、标签页或反复打开插件不会额外检查。工具栏出现 **↑** 时才有新版。也可在「更新」页手动检查并查看上次检查时间。
+| 当前版本 | 升级到 1.6.0 |
+| --- | --- |
+| 1.4.1 至 1.5.1 | 打开 **更新 → 检查更新 → 立即更新**，可跨版本直升。 |
+| 1.4.0 或更早 | 用 [完整 ZIP](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip) 手动覆盖一次。之后可使用插件内更新。 |
+| 1.6.0 | 已是此版本。点 **新手引导** 体验四步教程。 |
 
-1. 打开 **更新 → 立即更新**，在首次使用时选中浏览器实际加载的 **浏览器扩展** 文件夹，允许编辑。不要选择素材保存目录。若有多份副本，可在扩展管理页的「详情」中核对路径。
-2. 插件从本仓库的发布附件下载签名包，验证发布签名、版本、权限和目录。验证通过后写入变更文件，自动重载并保留设置。更新期间请保持浏览器运行。
-3. 浏览器保留授权时，下次只需点 **立即更新**。若授权过期，可重新选择目录。无需安装其他软件。
+首次使用插件内更新时，选择浏览器扩展详情页列出的 **浏览器扩展** 目录，并允许编辑。这个目录里有 `manifest.json`。素材保存目录和新下载的副本都不能代替它。验证签名和安装位置后，拾帧会写入新版并自动重载。请保持浏览器运行，等版本号变成 **1.6.0** 后再刷新作品页。
 
-启动检查不会自动写入文件。采集进行中、签名不符或需要新增权限时不会安装。若浏览器不支持目录写入、Ed25519 验签，或更新被中断，请下载完整 ZIP 覆盖原位置并重新加载。该流程适用于自行加载的解压版。
+每次正常启动浏览器配置时检查一次稳定版。出现 **↑** 表示有新版，点击确认后才安装。浏览器保留目录授权时，无需再次选目录。GitHub 限流时请稍后重试，1.6.0 会显示建议重试时间。
+
+**手动覆盖**　把新版「浏览器扩展」里的全部文件复制到原加载目录，覆盖同名文件，再到扩展管理页点击「重新加载」。保留原路径和浏览器配置，**不要卸载**。浏览器不支持目录写入或签名验证、更新中断、需要新增权限时也可用此方法。
+
+`shizhen-update.json` 供插件自动下载和验签。手动安装只需 ZIP，无需安装更新助手。
 
 ---
 
 <a id="english"></a>
 ## English
+
+[Download 1.6.0](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip)　 [Upgrade in place](#updates-en)　 [Release notes](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/tag/v1.6.0)　 [中文](#install)
 
 **Shizhen** is a Chromium extension for collecting media into Eagle or a local folder. The extension interface is in Chinese. The offline installation guide and first-run walkthrough both have an English switch.
 
@@ -122,18 +133,23 @@ Save images, clips and still frames to Eagle or a folder on your computer.
 
 ### Install or upgrade
 
-1. Download the named ZIP from [Releases](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/latest). Extract it to a permanent directory. Open **安装指南.html** and select **English**. The optional macOS and Windows launchers also reveal the folder.
+Already on **1.4.1–1.5.1**? [Update from the popup](#updates-en) to keep your settings and history.
+
+1. Download [Shizhen-Eagle-v1.6.0.zip](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip). Extract it to a permanent directory. Open **安装指南.html** and select **English**. The optional macOS and Windows launchers also reveal the folder.
 2. Open `chrome://extensions/`, `edge://extensions/` or your browser’s extensions page. Enable **Developer mode**, click **Load unpacked** and select **浏览器扩展**, the directory containing manifest.json. Keep Developer mode enabled. The browser requires confirmation on first install.
 3. Pin Shizhen and refresh existing posts. Start Eagle or authorize a local directory under **保存位置**. Hover over media to capture it. Choose destination, naming, tags and quality per platform.
 4. To upgrade manually, copy the new extension files into the **same loaded directory**, then click **Reload**. Removing the extension can erase its settings.
 
 ### Your first capture
 
-The walkthrough opens once on a fresh install. Select **English** in the upper right. Skip at any time and reopen it with **新手引导** at the bottom of the extension popup. Upgrades do not reopen the walkthrough.
+The walkthrough opens on a fresh install. Select **English** in the upper right. After an upgrade, use **新手引导** at the bottom of the popup to practice on the current site. **All sites** takes you back to the covers.
 
-1. Select a platform icon, then click **Choose destination**. Click the progress indicator to see all three steps. This sets up one source at a time.
-2. Choose an Eagle folder or **Choose a local folder…** and grant access to a dedicated media folder. Keep it separate from the installed extension. The choice is saved when you confirm it.
-3. Open a gallery post, hover over the full-size image and click **收当前图** at the top left. Keep the walkthrough tab open to see the result. Check **任务中心** for the source and destination.
+1. **Choose a site**. Select a cover. The four steps stay visible across the top. Click a completed step to go back.
+2. **Practice**. Play a clip on Douyin or X, browse a Xiaohongshu gallery, capture a frame on Bilibili or hover over a Pin. The simulation uses sample photos and never downloads files or changes your library.
+3. **Destination**. Pick an Eagle folder or grant access to a dedicated local media folder. Keep it separate from the extension folder. Confirming saves that site’s destination.
+4. **First capture**. Open a real post. For example, play a Bilibili video outside fullscreen and click **收当前帧** beside the title. Return to the guide to see the result, or open **任务中心** to check the source and destination.
+
+![The English walkthrough points out the capture button beside a Bilibili video title](screenshots/practice.jpg)
 
 If the manifest is missing, select the inner **浏览器扩展** folder containing manifest.json. If Eagle is offline, start the desktop app, open your library and retry, or use local storage. If controls are missing, refresh the post and wait for the media to load.
 
@@ -149,16 +165,51 @@ On Bilibili, play the selected part and use **收视频** to save to your config
 
 Settings and the latest 40 jobs stay in the browser. Retry URLs use session storage. Disabling direct links in notes keeps the source page. Clearing history clears checkpoints. The extension accesses supported websites, their media hosts, the local Eagle API and user-selected directories. Update checks contact GitHub without sending your capture history.
 
+<a id="updates-en"></a>
 ### In-extension updates
+
+**1.4.1–1.5.1** can update directly to 1.6.0. Select **更新 → 检查更新 → 立即更新** (Updates → Check for updates → Update now). Keep the current extension installed. Let Shizhen download `shizhen-update.json` automatically.
 
 Shizhen checks GitHub once per normal browser profile startup. Opening another tab, window or popup does not run another check. An **↑** badge means a stable release is available. You can also check manually under **更新 → 检查更新**.
 
-Click **更新 → 立即更新**. On first use, select the **浏览器扩展** directory your browser actually loads and grant editing access. This is separate from your media folder. Once verified, the unpacked extension updates in place and reloads with its settings intact. Keep the browser open while it writes. If the browser retains permission, subsequent updates take one click. Startup checks alone never write extension files.
+On first use, select the **浏览器扩展** directory your browser actually loads and grant editing access. This is separate from your media folder. Once verified, the unpacked extension updates in place and reloads with its settings intact. Keep the browser open until the version reads **1.6.0**, then refresh any open posts. If the browser retains permission, subsequent updates take one click. Startup checks alone never write extension files.
 
-No additional software is needed. Upgrades from 1.4.0 or earlier require one manual installation in place. Use the ZIP fallback for added permissions, interrupted updates or browsers without directory access or Ed25519 support. The extension stops on invalid signatures or an incorrect directory.
+If GitHub rate-limits a check, wait until the displayed retry time or use the ZIP from Releases. Shizhen keeps the last successful result and hides the install button if no signed package is available.
+
+No updater app is required. For **1.4.0 or earlier**, copy the new files from **浏览器扩展** into the original loaded folder and select **Reload** once. Follow the same steps if an update is interrupted, requires more permissions or your browser lacks directory access or Ed25519 support. The extension stops on invalid signatures or an incorrect directory.
 
 <a id="changelog"></a>
 ## 更新日志 · Changelog
+
+### 1.6.0　从平台封面到第一次采集
+
+- **新手引导**　五个平台各有一页模拟练习，可以播放、翻图、悬停或截帧。顶部四步始终可见，点已完成的步骤就能返回。练习不会写入素材库。
+- **双向转场**　选中封面后，图片展开成播放器或图集。点「全部平台」时画面收回原位。最后一步成功采集新素材后，切回教程可看到一次彩花。支持系统的减弱动态效果设置。
+- **界面修正**　平台栏改用图标，修正抖音和小红书的标识。平台名称悬浮在模拟网页上方，窄窗口和英文版也能完整显示四步。弹窗的目录和命名菜单突出当前选择。
+- **插件内更新**　可查看下载、验签、目录核对和写入进度。检查后 60 秒内安装同一版本，复用刚取得的结果。遇到 GitHub 限流时保留上次检查结果并提示重试时间。
+- **升级**　1.4.1 至 1.5.1 可在插件内直升，无新增浏览器权限。保留原目录和设置。升级后在弹窗底部点「新手引导」。
+
+### 1.6.0　From a platform cover to your first capture
+
+- **Practice on five sites.** Try playback, galleries, hover controls and frame capture in offline simulations. All four steps stay visible. Return to a completed step without saving sample media.
+- **Motion in both directions.** The cover expands into a player or gallery and folds back when you select All sites. After the first successful capture in the final step, confetti plays once when you return. The guide respects reduced motion.
+- **Interface fixes.** The icon bar uses corrected Douyin and Xiaohongshu marks. Tooltips stay above the practice page, and all steps fit narrow windows in both languages. Folder and naming menus highlight the current choice.
+- **Update feedback.** Follow the download, signature check, directory check and file writes. Installing the same release within 60 seconds reuses the last check. If GitHub limits requests, the previous result stays visible with a retry time.
+- **Compatibility.** Upgrade directly from 1.4.1–1.5.1 with no new browser permissions. Keep your existing folder and settings. Open 新手引导 at the bottom of the popup to try the new guide.
+
+<details>
+<summary>教程素材 / Tutorial photography</summary>
+
+- [Filip Kvasnak](https://unsplash.com/photos/misty-mountains-shrouded-in-dark-clouds-at-dawn-tvJX2DTeCiQ)
+- [Tim Schmidbauer](https://unsplash.com/photos/sunlight-streams-into-a-modern-dining-room-with-wooden-chairs-3-furLtfeGU)
+- [Zara Johnson](https://unsplash.com/photos/a-modern-hallway-with-a-chair-by-the-window-qraqqY9i860)
+- [Julia](https://unsplash.com/photos/minimalist-living-room-with-wooden-sideboard-aX1TTOuq83M)
+- [Benny Liu](https://unsplash.com/photos/misty-mountains-at-dawn-with-soft-light-nnx0hes9Agc)
+- [Robin LE MEE](https://unsplash.com/photos/orange-luxury-sports-car-driving-on-a-road-at-sunset-YPpT-BbSYn0)
+
+[Unsplash License](https://unsplash.com/license)
+
+</details>
 
 ### 1.5.1 · 交互动效与新手引导
 

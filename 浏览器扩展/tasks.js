@@ -185,7 +185,7 @@ const Tasks = (() => {
         ? '已请求下载'
         : sent
           ? format
-            ? action + ' · ' + format
+            ? action + ' ' + format
             : action + ' ' + sent + ' 张'
           : '刚刚' + action
       await save('ok', { label, skipped: skipped.length, format, transfer: null, notice })

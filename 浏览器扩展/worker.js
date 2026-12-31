@@ -560,7 +560,7 @@ async function diagnose(site) {
   const version = chrome.runtime.getManifest().version
   return {
     lines: [
-      ['拾帧', version + ' · ' + Platforms[site]],
+      ['拾帧', version + '  ' + Platforms[site]],
       ['当前页面', Platforms[current] || '不支持或未授权'],
       [
         '页面控件',
