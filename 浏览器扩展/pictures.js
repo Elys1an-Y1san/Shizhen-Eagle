@@ -242,6 +242,7 @@
   }
   function attach(root, mode) {
     const original = identity(root, mode)
+    const stopStream = mode === 'video' ? watchStream(root) : null
     let disposed = false
     const current = () => !disposed && root.isConnected && identity(root, mode) === original
     const host = document.createElement('div')
@@ -266,6 +267,11 @@
     )
     batch.hidden = true
     bar.append(primary, batch)
+    const frame = makeButton('收当前帧', '从当前和前后画面中选择一张')
+    if (mode === 'video') {
+      bar.append(frame)
+      Bridge.bind(host, root, 'frame', frame, () => click('frame'))
+    }
     shadow.append(bar, tip)
     const old = root.style.position,
       relative = getComputedStyle(root).position === 'static'
@@ -332,7 +338,16 @@
       primary.disabled = true
       batch.disabled = true
       try {
-        const note = isDy ? Douyin.read(root, kind) : isX ? xPhoto(root) : redNote(root, kind)
+        const readMode = kind === 'frame' ? 'video' : kind
+        const note = isDy ? Douyin.read(root, readMode) : isX ? xPhoto(root) : redNote(root, readMode)
+        if (kind === 'frame') {
+          frame.disabled = true
+          const players = [...root.querySelectorAll('video')].filter(inView)
+          const player = players.find((v) => !v.paused) || players[0]
+          const choice = await chooseFrame(player, current)
+          if (!choice || !current()) return
+          Object.assign(note, choice)
+        }
         if (isDy) {
           workId = note.id
           root.setAttribute('data-shizhen-dy', mark)
@@ -368,6 +383,7 @@
         busy = false
         primary.disabled = false
         batch.disabled = false
+        frame.disabled = false
       }
     }
     Bridge.bind(host, root, mode === 'video' ? 'video' : 'image', primary, (byKey) =>
@@ -381,6 +397,7 @@
       update,
       dispose() {
         disposed = true
+        stopStream?.()
         clearTimeout(timer)
         root.removeEventListener('mouseenter', hover)
         root.removeEventListener('mouseleave', hover)

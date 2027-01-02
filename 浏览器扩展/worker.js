@@ -162,6 +162,35 @@ async function collect(msg, sender) {
   if (mode === 'video') opts.quality = opts.videoQuality
   const ctx = { tabId: tab.id, mark, progress, resume: mode === 'all' ? msg.resume : null }
   const base = { platform, opts, mode }
+  if (mode === 'frame') {
+    const { id, frame, at } = raw || {}
+    const dy = platform === 'dy'
+    const pageId = dy ? Douyin.pageId(current) : Xhs.noteId(current)
+    if (
+      typeof id !== 'string' ||
+      !(dy ? Douyin.validId(id) : /^[a-f\d]{24}$/.test(id)) ||
+      (pageId && pageId !== id) ||
+      !Number.isSafeInteger(at) ||
+      at < 0 ||
+      typeof frame !== 'string' ||
+      frame.length > 12 * 1024 * 1024 ||
+      !frame.startsWith('data:image/jpeg;base64,/9j/')
+    )
+      throw Error('画面无效或作品已切换')
+    return Tasks.run(
+      {
+        ...base,
+        id,
+        kind: '截图',
+        title: Xhs.clean(raw.title, 90),
+        author: Xhs.clean(raw.author, 42),
+        desc: Xhs.clean(raw.desc, 600),
+        website: (dy ? 'https://www.douyin.com/video/' : 'https://www.xiaohongshu.com/explore/') + id,
+        items: [{ id: id + '@' + at, i: 0, frame, at }],
+      },
+      ctx,
+    )
+  }
   if (type === 'collect') {
     const media = await findXVideo(tab.id, mark, opts.quality)
     const post = Pick.status(media.website)
@@ -488,17 +517,13 @@ async function refreshOpenTabs() {
   }
 }
 async function welcome({ reason }) {
-  if (reason !== 'install') return
-  const saved = await chrome.storage.local.get([
-    'welcomeSeen',
-    'lastPlatform',
-    'folder',
-    'tags',
-    ...Object.keys(Platforms),
-  ])
-  if (Object.keys(saved).length) return
-  await chrome.storage.local.set({ welcomeSeen: true })
+  if (!['install', 'update'].includes(reason)) return
+  // Increment only when an existing user should see a new walkthrough.
+  const revision = 2
+  const { welcomeRevision = 0 } = await chrome.storage.local.get('welcomeRevision')
+  if (welcomeRevision >= revision) return
   await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') })
+  await chrome.storage.local.set({ welcomeSeen: true, welcomeRevision: revision })
 }
 chrome.runtime.onInstalled.addListener((details) => {
   refreshOpenTabs().catch(() => {})

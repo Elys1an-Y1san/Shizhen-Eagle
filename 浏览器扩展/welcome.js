@@ -5,14 +5,14 @@ const sources = {
     'Douyin',
     'https://www.douyin.com/',
     '收视频',
-    '打开抖音视频，播放后点击画面左上角的「收视频」。图文作品可以收当前图或整组。',
+    '播放视频，点「收当前帧」比较前后画面，选好后点「收藏这一帧」。也可点「收视频」保存整条。',
     'Play a Douyin video and click 收视频 at the top left. On a gallery, collect one image or the whole set.',
   ],
   red: [
     'Xiaohongshu',
     'https://www.xiaohongshu.com/explore',
     '收当前图',
-    '打开图文笔记，鼠标移到大图上，点击左上角的「收当前图」。也可以用「收整篇」保存整组。',
+    '打开图文笔记，鼠标移到大图上，点击左上角的「收当前图」。视频笔记可点「收当前帧」挑选画面。',
     'Open a post, hover over the full-size image and click 收当前图. Use 收整篇 to collect the entire gallery.',
   ],
   x: [
@@ -145,7 +145,7 @@ function player(photo) {
   return `<div class="player ${photo}"><div class="film"></div>
  ${dy ? '<div class="filmTitle" aria-hidden="true">MIST<small>A SHORT FILM</small></div>' : ''}
  <button class="play" data-play></button>
- ${bili ? '' : controls('video')}
+ ${bili ? '' : dy ? controls('video', 'frame') : controls('video')}
  ${
    dy
      ? `<div class="rail" aria-hidden="true">${avatar('ridge')}<span>${glyph('like')}1.8万</span><span>${glyph('talk')}392</span><span>${glyph('star')}2956</span><span>${glyph('share')}418</span></div>
@@ -286,7 +286,46 @@ function reveal() {
   query('.slide').classList.add('shown')
   refresh()
 }
-function take(mode) {
+// Demonstrate a camera pan with the bundled poster. No browser or library writes.
+async function practiceFrame() {
+  const wasPlaying = playing
+  play(false)
+  const photo = coversLoaded.get(site)
+  const start = Math.max(1, Math.min(29, elapsed))
+  const canvas = document.createElement('canvas')
+  canvas.width = 640
+  canvas.height = 400
+  const ctx = canvas.getContext('2d')
+  let picker
+  try {
+    await photo.decode()
+    const size = Math.min(photo.naturalWidth / 640, photo.naturalHeight / 400) * 0.76
+    picker = framePicker(start, true, en)
+    for (const i of [0, -3, -2, -1, 1, 2, 3]) {
+      ctx.drawImage(
+        photo,
+        ((photo.naturalWidth - 640 * size) * (i + 3)) / 6,
+        (photo.naturalHeight - 400 * size) / 2,
+        640 * size,
+        400 * size,
+        0,
+        0,
+        640,
+        400,
+      )
+      picker.add(i * 100, canvas.toDataURL('image/jpeg', 0.92))
+    }
+    const choice = await picker.ready()
+    if (!choice) return play(wasPlaying)
+    take('frame', choice)
+  } catch {
+    picker?.host.remove()
+    play(wasPlaying)
+    $('notice').textContent = t('练习图片加载失败，请重新打开教程。', 'Reopen the guide to load the sample.')
+  }
+}
+function take(mode, choice) {
+  if (mode === 'frame' && !choice && ['dy', 'red'].includes(site)) return practiceFrame()
   if (!Object.hasOwn(captions, mode)) return
   if (site === 'x' && !seen) {
     $('notice').textContent = t(
@@ -301,7 +340,8 @@ function take(mode) {
     mode,
     photo: { dy: 'mist', x: 'drive', bili: 'ridge', red: photos[slide], pin: 'chair' }[site],
     slide,
-    time: timecode(),
+    time: choice ? (choice.at / 1000).toFixed(3) + ' s' : timecode(),
+    preview: choice?.frame,
   }
   refresh()
   animateResult(from)
@@ -356,7 +396,7 @@ $('scene').oninput = (e) => {
 const covers = { dy: 'mist', red: 'wood', x: 'drive', bili: 'ridge', pin: 'chair' }
 function topics() {
   return {
-    dy: t('收一条短视频', 'Save a short video'),
+    dy: t('从视频里选一帧', 'Choose a video frame'),
     red: t('单张图片与整篇笔记', 'Browse a gallery'),
     x: t('采集原帖视频', 'Save a post’s video'),
     bili: t('截取视频画面', 'Capture a frame'),
@@ -888,7 +928,7 @@ function guideCue() {
           pin: t('移到大图上，找找采集按钮', 'Hover to reveal the button'),
         }[site]
       : {
-          dy: t('点「收视频」', 'Click 收视频'),
+          dy: t('点「收当前帧」试试', 'Click 收当前帧'),
           red: t('点「收当前图」试试', 'Click 收当前图'),
           x: t('现在点「收视频」', 'Click 收视频 now'),
           bili: t('点标题旁的「收当前帧」', 'Click 收当前帧 beside the title'),
@@ -916,8 +956,8 @@ function animateResult(from) {
 function practice() {
   const info = {
     dy: t(
-      '也能收图文作品。点「收当前图」或「收整组」。',
-      'On photo posts, choose one image or the whole gallery.',
+      '点「收当前帧」，用左右键比较前后画面，确认后只收一张。想要完整视频就点「收视频」。',
+      'Click 收当前帧 and use the arrow keys to compare frames. Choose 收视频 for the entire video.',
     ),
     red: t('要保存这篇笔记的全部照片，点「收整篇」。', 'Select 收整篇 for every photo in this post.'),
     x: t(
@@ -937,6 +977,10 @@ function practice() {
   $('intro').textContent = full
     ? t('按 Esc 或点右下角的全屏按钮。', 'Press Esc or use the fullscreen button.')
     : info
+  if (site === 'red' && !result) {
+    const demo = add('button', 'tryFrames', t('试试视频笔记选帧', 'Try video frames'))
+    demo.onclick = practiceFrame
+  }
   guideCue()
   if (result && !full) {
     $('heading').textContent = t('练习完成', 'Practice complete')
@@ -956,11 +1000,12 @@ function practice() {
     const item = add('div', 'practiceResult')
     item.className = 'result'
     item.innerHTML = `<i class="photo ${result.photo}"></i><div>${label}<small>${t('模拟采集，未保存文件', 'Simulation only. No files saved.')}</small></div>${glyph('tick')}`
+    if (result.preview) item.querySelector('.photo').style.backgroundImage = 'url(' + result.preview + ')'
   }
   $('next').innerHTML = t('设置保存位置', 'Choose destination') + glyph('next')
 }
 function highlight() {
-  const preferred = { dy: 'video', red: 'one', bili: 'frame', x: 'video', pin: 'image' }[site]
+  const preferred = { dy: 'frame', red: 'one', bili: 'frame', x: 'video', pin: 'image' }[site]
   for (const btn of $('scene').querySelectorAll('[data-take]')) {
     const done = result?.mode === btn.dataset.take
     btn.toggleAttribute('data-done', done)
@@ -1018,8 +1063,8 @@ function show(focus = true) {
   document.body.dataset.view = view
   $('question').textContent = t('你常在哪儿找素材？', 'Where do you find inspiration?')
   $('lead').textContent = t(
-    '选一个平台，跟着提示在模拟网页里试一次采集。',
-    'Choose a site to practice a capture on a simulated page.',
+    '选一个平台开始练习。抖音和小红书新增选帧，能从前后画面中挑一张。',
+    'Choose a practice site. Try the new frame picker on Douyin or Xiaohongshu.',
   )
   $('privacy').querySelector('span').textContent = t(
     '练习不会下载文件，也不会写入你的素材库。',

@@ -6,6 +6,11 @@ const assert = require('node:assert/strict'),
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'frames-'))
 const ext = path.join(tmp, 'extension')
 fs.cpSync(path.join(__dirname, '../浏览器扩展'), ext, { recursive: true })
+// Expose only the test copy's controls for frame selection assertions.
+for (const file of ['pictures.js', 'frames.js']) {
+  const target = path.join(ext, file)
+  fs.writeFileSync(target, fs.readFileSync(target, 'utf8').replace("mode: 'closed'", "mode: 'open'"))
+}
 // Isolate every worker and offscreen request, including after worker restarts.
 const mock = `
 const realFetch=self.fetch.bind(self); self.receipts=[];self.lib='素材库 A';self.deny=[];self.called=[];self.urls=[]
@@ -14,7 +19,7 @@ self.fetch=async (url,params={})=>{
  const u=new URL(url)
  self.called.push(u.pathname);self.urls.push(u.href)
  const data=u.pathname==='/api/application/info'?{version:'4.0'}:{library:{path:'/mock/'+self.lib,name:self.lib},folders:[{name:'旅行',id:'travel'}]}
- if(u.hostname==='api.github.com')return Response.json({tag_name:'v1.6.1',draft:false,prerelease:false,assets:[{id:42,name:'shizhen-update.json',state:'uploaded'}]})
+ if(u.hostname==='api.github.com')return Response.json({tag_name:'v1.7.1',draft:false,prerelease:false,assets:[{id:42,name:'shizhen-update.json',state:'uploaded'}]})
  if(u.pathname==='/api/folder/create'){self.folder=JSON.parse(params.body);return Response.json({status:'success',data:{id:'new'}})}
  if(self.folder&&data.folders)data.folders.push({id:'new',name:self.folder.name})
  if(u.pathname.startsWith('/api/')){
@@ -73,6 +78,8 @@ async function main() {
     guide.setDefaultTimeout(4000)
     await guide.locator('#source').waitFor()
     await sw.evaluate(async () => {
+      if ((await chrome.storage.local.get('welcomeRevision')).welcomeRevision !== 2)
+        throw Error('未记录教程版本')
       await welcome({ reason: 'update' })
       await welcome({ reason: 'install' })
     })
@@ -155,6 +162,23 @@ async function main() {
           await guide.keyboard.press('Escape')
           await guide.click('[data-take=frame]')
         } else await guide.click('[data-take=video]')
+      }
+      if (key === 'dy' || key === 'red') {
+        await guide.click('#reset')
+        if (key === 'dy') await guide.click('.play')
+        const action = key === 'dy' ? '[data-take=frame]' : '#tryFrames'
+        await guide.click(action)
+        await guide.locator('dialog footer button:enabled').waitFor()
+        assert.equal(await guide.locator('dialog section button').count(), 7)
+        await guide.keyboard.press('Escape')
+        await guide.locator('dialog').waitFor({ state: 'detached' })
+        assert.equal(await guide.locator('#practiceResult').count(), 0)
+        await guide.click(action)
+        await guide.locator('dialog footer button:enabled').waitFor()
+        await guide.keyboard.press('ArrowRight')
+        await guide.click('dialog footer button')
+        await guide.locator('#practiceResult').waitFor()
+        assert.match(await guide.innerText('#practiceResult'), /\.100 s/)
       }
       assert.equal(await guide.innerText('#heading'), '练习完成')
       assert.equal(await guide.locator('.confetti').count(), 0)
@@ -389,7 +413,11 @@ async function main() {
     await p.route('https://v.douyinvod.com/**', (r) =>
       r.fulfill({
         status: 200,
-        headers: { 'access-control-allow-origin': '*', 'content-type': 'video/mp4' },
+        headers: {
+          'accept-ranges': 'bytes',
+          'access-control-allow-origin': '*',
+          'content-type': 'video/mp4',
+        },
         body: mp4,
       }),
     )
@@ -410,6 +438,41 @@ async function main() {
     await click()
     assert.equal((await receipts()).at(-1).url, 'https://sns-video.xhscdn.com/stream/sample.mp4')
     console.log('PASS 小红书视频直链和来源识别')
+    for (const dy of [true, false]) {
+      const url = dy ? 'https://www.douyin.com/video/1234567890123456791' : base + id('c')
+      const video =
+        '<video style="width:320px;height:300px" ' +
+        (dy ? '' : 'crossorigin') +
+        ' src="https://v.douyinvod.com/video/test.mp4"></video>'
+      html = dy
+        ? '<div data-e2e="player-container" data-aweme-id="1234567890123456791">' + video + '</div>'
+        : '<div id="noteContainer"><div class="media-container">' + video + '</div></div>'
+      await p.goto(url)
+      await p.waitForFunction(() => document.querySelector('video').readyState >= 2)
+      await p.locator('video').evaluate((v) => (v.currentTime = 0.15))
+      await p.waitForFunction(() => !document.querySelector('video').seeking)
+      const before = (await receipts()).length
+      const button = p.getByText('收当前帧', { exact: true })
+      await button.click()
+      await p.waitForSelector('dialog footer button:enabled')
+      assert.equal(await p.locator('dialog section button').count(), 3)
+      await p.keyboard.press('Escape')
+      await p.waitForFunction(() => !document.querySelector('video').seeking)
+      assert.equal((await receipts()).length, before)
+      await button.click()
+      await p.waitForSelector('dialog footer button:enabled')
+      await p.keyboard.press('ArrowRight')
+      const chosen = await p.locator('dialog > img').getAttribute('src')
+      await p.getByText('收藏这一帧').click()
+      await wait(async () => (await receipts()).length === before + 1)
+      const row = (await receipts()).at(-1)
+      assert.equal(row.website, url)
+      assert.equal(row.url, chosen)
+      assert.match(row.name, /250ms/)
+      assert.ok(await p.locator('video').evaluate((v) => v.paused && Math.abs(v.currentTime - 0.15) < 0.01))
+      console.log('PASS 取消、选帧、保存、播放位置恢复', url)
+    }
+
     await ui.locator('#config').click()
     await ui.locator('[data-site=x]').click()
     await ui.locator('#relay').check()
@@ -893,7 +956,7 @@ async function main() {
     await ui.locator('#upgrade').click()
     await ui.locator('#checkUpdates').click()
     await ui.locator('#applyUpdate').waitFor()
-    assert.match(await ui.locator('#updateStatus').innerText(), /1.6.1/)
+    assert.match(await ui.locator('#updateStatus').innerText(), /1.7.1/)
     console.log('PASS GitHub 更新版本比较')
     await ui.locator('#tasks').click()
     await ui.locator('#clear').click()

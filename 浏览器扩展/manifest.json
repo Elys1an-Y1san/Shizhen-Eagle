@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "拾帧 Shizhen | Eagle 素材采集",
   "short_name": "拾帧",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "采集抖音、小红书、X、哔哩哔哩和 Pinterest 的素材到 Eagle 或本地文件夹，支持断点续采与分平台设置。",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -59,6 +59,7 @@
         "links.js",
         "page.js",
         "red.js",
+        "frames.js",
         "pictures.js"
       ],
       "run_at": "document_idle"
@@ -80,6 +81,7 @@
         "watch.js",
         "mp4.js",
         "douyin.js",
+        "frames.js",
         "pictures.js"
       ],
       "run_at": "document_idle"
@@ -99,6 +101,7 @@
         "watch.js",
         "links.js",
         "red.js",
+        "frames.js",
         "pictures.js"
       ],
       "run_at": "document_idle"

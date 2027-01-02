@@ -333,3 +333,28 @@ test('升级复用刚刚检查的版本，不重复请求，拒绝损坏的签�
   assert.match(requests[1], /assets\/1$/)
   assert.equal(api.applying, false)
 })
+
+test('升级后重开一次新版教程，保留已有目标和设置', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '../浏览器扩展/worker.js'), 'utf8')
+  const saved = { welcomeSeen: true, red: { folder: 'travel' }, lastPlatform: 'red' }
+  const urls = []
+  const chrome = {
+    runtime: { getURL: (name) => 'extension/' + name },
+    tabs: { create: async ({ url }) => urls.push(url) },
+    storage: { local: { get: async () => saved, set: async (data) => Object.assign(saved, data) } },
+  }
+  const welcome = vm.runInNewContext(
+    source.slice(
+      source.indexOf('async function welcome('),
+      source.indexOf('chrome.runtime.onInstalled.addListener'),
+    ) + '\nwelcome',
+    { chrome },
+  )
+  await welcome({ reason: 'chrome_update' })
+  assert.equal(urls.length, 0)
+  await welcome({ reason: 'update' })
+  await welcome({ reason: 'update' })
+  assert.deepEqual(urls, ['extension/welcome.html'])
+  assert.equal(saved.red.folder, 'travel')
+  assert.equal(saved.lastPlatform, 'red')
+})

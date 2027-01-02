@@ -153,7 +153,11 @@ const Douyin = (() => {
       const active = el.closest('[data-e2e="feed-active-video"]')
       const modal = el.closest('[data-e2e="modal-video-container"],[role=dialog]')
       const single = !!pageId(location.href)
-      if (!active && !modal && !single && !el.closest('[data-active=true]')) continue
+      const featured =
+        location.pathname.startsWith('/jingxuan') &&
+        el.closest('.discover-video-card-item[data-aweme-id]') &&
+        domId(el)
+      if (!active && !modal && !single && !featured && !el.closest('[data-active=true]')) continue
       let slides = getSlides(el)
       const image = slides.length || el.querySelector('img[src*="aweme-images"]')
       const video = el.querySelector('video')

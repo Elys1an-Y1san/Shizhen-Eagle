@@ -8,11 +8,11 @@
 
 Save images, videos and still frames from the page to Eagle or a local folder.
 
-**[下载 1.6.0 安装包 / Download ZIP](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip)**　 [发行说明 / Release notes](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/tag/v1.6.0)
+**[下载 1.7.0 安装包 / Download ZIP](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.7.0/Shizhen-Eagle-v1.7.0.zip)**　 [发行说明 / Release notes](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/tag/v1.7.0)
 
 [安装教程](#install)　 [四步练习](#start)　 [插件内更新](#updates)　 [更新日志](#changelog)　 [English](#english)
 
-<img src="screenshots/guide.jpg" width="100%" alt="拾帧 1.6.0 的五个平台练习入口 / Choose one of five sites to practice a capture">
+<img src="screenshots/guide.jpg" width="100%" alt="拾帧 1.7.0 的五个平台练习入口 / Choose one of five sites to practice a capture">
 
 </div>
 
@@ -26,7 +26,7 @@ Save images, videos and still frames from the page to Eagle or a local folder.
 
 | 平台 | 采集内容 |
 | --- | --- |
-| 抖音 · 小红书 | 当前图、整组图文、视频 |
+| 抖音 · 小红书 | 当前图、整组图文、视频、当前帧及前后选帧 |
 | X | 视频、GIF、静态图 |
 | 哔哩哔哩 | 封面、动态图片、当前帧、直链视频、分轨合并及 MP4 下载 |
 | Pinterest | 图片、当前帧、直链视频 |
@@ -35,17 +35,17 @@ Save images, videos and still frames from the page to Eagle or a local folder.
 
 **画质与快捷键**　视频和图片可分别设置画质。点弹窗底部的「快捷键」查看当前按键，采集失败时用「采集诊断」检查页面和连接。
 
-**已安装 1.4.1 至 1.5.1？**　直接点 **更新 → 检查更新 → 立即更新**。保留旧版和原安装目录。[如何保留设置升级](#updates)
+**已安装 1.4.1 至 1.6.0？**　直接点 **更新 → 检查更新 → 立即更新**。保留旧版和原安装目录。[如何保留设置升级](#updates)
 
 <br clear="all">
 
 <a id="install"></a>
 ## 安装教程
 
-1. **解压安装包**　下载 [Shizhen-Eagle-v1.6.0.zip](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip)，完整解压到长期保留的位置。打开 **安装指南.html** 可离线查看步骤、复制管理地址和目录路径。两个 Install 启动器可帮你打开指南并定位文件夹。
+1. **解压安装包**　下载 [Shizhen-Eagle-v1.7.0.zip](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.7.0/Shizhen-Eagle-v1.7.0.zip)，完整解压到长期保留的位置。打开 **安装指南.html** 可离线查看步骤、复制管理地址和目录路径。两个 Install 启动器可帮你打开指南并定位文件夹。
 2. **打开扩展管理页**　按下表复制对应地址，粘贴到浏览器地址栏并回车。
 3. **加载目录**　打开「开发者模式」或「开发人员模式」，点「加载已解压的扩展程序」或「加载解压缩的扩展」。选择 **浏览器扩展** 这一层，里面直接能看到 `manifest.json`。不要选 ZIP 或外层的 Shizhen-Eagle 文件夹。
-4. **确认启用**　看到拾帧 1.6.0 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
+4. **确认启用**　看到拾帧 1.7.0 卡片后，从工具栏的扩展菜单中固定拾帧。保留原目录和开发者模式。刷新安装前已打开的作品页。
 
 | 浏览器 | 粘贴到地址栏 |
 | --- | --- |
@@ -57,10 +57,10 @@ Save images, videos and still frames from the page to Eagle or a local folder.
 <a id="start"></a>
 ## 第一次采集
 
-首次安装会打开教程。升级后想试新版，在弹窗底部点 **新手引导**。重看时会直接进入当前平台的练习，点 **全部平台** 可以回到封面页。右上角的 **English** 可切换教程语言。
+首次安装或升级到 1.7.0 会自动打开一次新版教程。之后可在弹窗底部点 **新手引导**。重看时会直接进入当前平台的练习，点 **全部平台** 可以回到封面页。右上角的 **English** 可切换教程语言。
 
 1. **选择平台**　从五张封面选一个。顶部一直显示四个步骤，点已完成的步骤可返回。
-2. **练习采集**　在模拟网页跟着提示操作。抖音和 X 先播放，小红书可翻页，B 站在视频标题旁收当前帧，Pinterest 把鼠标移到大图上。练习不下载文件，也不写入素材库。
+2. **练习采集**　在模拟网页跟着提示操作。抖音播放后点「收当前帧」，小红书可翻页或点「试试视频笔记选帧」，X 先播放，B 站在视频标题旁收当前帧，Pinterest 把鼠标移到大图上。练习不下载文件，也不写入素材库。
 3. **保存位置**　选 Eagle 文件夹并点「保存并继续」，或选「选择本地文件夹…」并授权一个独立的素材目录。这一步会保存当前平台的设置。
 4. **实际采集**　打开真实作品页并采集。例如在 B 站播放视频，退出全屏后点标题旁的「收当前帧」。保留教程页，切回来查看结果。打开「任务中心」可核对来源和保存位置。
 
@@ -87,12 +87,13 @@ Save images, videos and still frames from the page to Eagle or a local folder.
 | --- | --- | --- |
 | 收视频 | Alt + Shift + V | ⌥ ⇧ V |
 | 收图片或封面 | Alt + Shift + S | ⌥ ⇧ S |
-| 收当前帧（B 站、Pinterest） | Alt + Shift + F | ⌥ ⇧ F |
+| 收当前帧（抖音、小红书、B 站、Pinterest） | Alt + Shift + F | ⌥ ⇧ F |
 
 快捷键优先选择鼠标所在的作品，输入文字时暂停。冲突时打开「快捷键 → 自定义快捷键」。进度按当前文件或音视频轨道计算。任务失败先检查保存位置，再从「任务中心」重试。会话已失效时点标题回到原作品。需要反馈时使用「采集诊断 → 复制报告」，可先核对内容再分享。
 
 ### 采集范围与隐私
 
+- 抖音、小红书视频点「收当前帧」，按约 100 毫秒间隔读取前后各最多 3 张。点击缩略图或用方向键选图，点「收藏这一帧」仅保存选中画面。Esc 取消。普通视频关闭后恢复播放位置和原播放状态。无法拖动进度的媒体流在播放时仅在内存中保留最近 3 张画面，点击后继续取样约 0.3 秒，关闭后无法倒回点击时刻。已暂停的媒体流无法预取后续画面。视频首尾、缓冲范围和跨域限制可能减少可选画面。
 - X 静态图按钮需要在设置中开启。Pinterest 需独立 MP4。B 站支持普通 MP4 和可读取的 DASH 视频与 AAC 音轨。仅在点选后读取该分 P 的播放信息，音视频在浏览器内合并，请保持原页打开。不支持受保护内容、试看、直播或 HLS。当前帧受播放器跨域和内容保护限制。
 - B 站分轨合并到本地或直接下载上限 2 GiB，合并后中转到 Eagle 上限 96 MiB。其他本地保存上限 256 MiB，重名自动编号。标签和备注用于 Eagle。若目录授权失效，重新选择原文件夹。
 - 设置和任务记录保存在当前浏览器。重试所用的媒体地址临时保存在浏览器会话内。关闭「在备注中保留媒体直链」仍会保留来源网页。清空记录也会清除断点。
@@ -101,15 +102,15 @@ Save images, videos and still frames from the page to Eagle or a local folder.
 <a id="updates"></a>
 ## 插件内更新
 
-| 当前版本 | 升级到 1.6.0 |
+| 当前版本 | 升级到 1.7.0 |
 | --- | --- |
-| 1.4.1 至 1.5.1 | 打开 **更新 → 检查更新 → 立即更新**，可跨版本直升。 |
-| 1.4.0 或更早 | 用 [完整 ZIP](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip) 手动覆盖一次。之后可使用插件内更新。 |
-| 1.6.0 | 已是此版本。点 **新手引导** 体验四步教程。 |
+| 1.4.1 至 1.6.0 | 打开 **更新 → 检查更新 → 立即更新**，可跨版本直升。 |
+| 1.4.0 或更早 | 用 [完整 ZIP](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.7.0/Shizhen-Eagle-v1.7.0.zip) 手动覆盖一次。之后可使用插件内更新。 |
+| 1.7.0 | 已是此版本。点 **新手引导** 体验四步教程。 |
 
-首次使用插件内更新时，选择浏览器扩展详情页列出的 **浏览器扩展** 目录，并允许编辑。这个目录里有 `manifest.json`。素材保存目录和新下载的副本都不能代替它。验证签名和安装位置后，拾帧会写入新版并自动重载。请保持浏览器运行，等版本号变成 **1.6.0** 后再刷新作品页。
+首次使用插件内更新时，选择浏览器扩展详情页列出的 **浏览器扩展** 目录，并允许编辑。这个目录里有 `manifest.json`。素材保存目录和新下载的副本都不能代替它。验证签名和安装位置后，拾帧会写入新版并自动重载。请保持浏览器运行，等版本号变成 **1.7.0** 后再刷新作品页。
 
-每次正常启动浏览器配置时检查一次稳定版。出现 **↑** 表示有新版，点击确认后才安装。浏览器保留目录授权时，无需再次选目录。GitHub 限流时请稍后重试，1.6.0 会显示建议重试时间。
+每次正常启动浏览器配置时检查一次稳定版。出现 **↑** 表示有新版，点击确认后才安装。浏览器保留目录授权时，无需再次选目录。GitHub 限流时请稍后重试，1.7.0 会显示建议重试时间。
 
 **手动覆盖**　把新版「浏览器扩展」里的全部文件复制到原加载目录，覆盖同名文件，再到扩展管理页点击「重新加载」。保留原路径和浏览器配置，**不要卸载**。浏览器不支持目录写入或签名验证、更新中断、需要新增权限时也可用此方法。
 
@@ -120,32 +121,32 @@ Save images, videos and still frames from the page to Eagle or a local folder.
 <a id="english"></a>
 ## English
 
-[Download 1.6.0](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip)　 [Upgrade in place](#updates-en)　 [Release notes](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/tag/v1.6.0)　 [中文](#install)
+[Download 1.7.0](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.7.0/Shizhen-Eagle-v1.7.0.zip)　 [Upgrade in place](#updates-en)　 [Release notes](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/tag/v1.7.0)　 [中文](#install)
 
 **Shizhen** is a Chromium extension for collecting media into Eagle or a local folder. The extension interface is in Chinese. The offline installation guide and first-run walkthrough both have an English switch.
 
 | Source | Supported media |
 | --- | --- |
-| Douyin and Xiaohongshu | Single images, galleries and videos |
+| Douyin and Xiaohongshu | Single images, galleries, videos and nearby frame selection |
 | X | Videos, GIFs and optional still images |
 | Bilibili | Covers, post images, frames, direct MP4 and DASH video with AAC audio |
 | Pinterest | Images, video frames and direct MP4 files |
 
 ### Install or upgrade
 
-Already on **1.4.1–1.5.1**? [Update from the popup](#updates-en) to keep your settings and history.
+Already on **1.4.1–1.6.0**? [Update from the popup](#updates-en) to keep your settings and history.
 
-1. Download [Shizhen-Eagle-v1.6.0.zip](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.6.0/Shizhen-Eagle-v1.6.0.zip). Extract it to a permanent directory. Open **安装指南.html** and select **English**. The optional macOS and Windows launchers also reveal the folder.
+1. Download [Shizhen-Eagle-v1.7.0.zip](https://github.com/Elys1an-Y1san/Shizhen-Eagle/releases/download/v1.7.0/Shizhen-Eagle-v1.7.0.zip). Extract it to a permanent directory. Open **安装指南.html** and select **English**. The optional macOS and Windows launchers also reveal the folder.
 2. Open `chrome://extensions/`, `edge://extensions/` or your browser’s extensions page. Enable **Developer mode**, click **Load unpacked** and select **浏览器扩展**, the directory containing manifest.json. Keep Developer mode enabled. The browser requires confirmation on first install.
 3. Pin Shizhen and refresh existing posts. Start Eagle or authorize a local directory under **保存位置**. Hover over media to capture it. Choose destination, naming, tags and quality per platform.
 4. To upgrade manually, copy the new extension files into the **same loaded directory**, then click **Reload**. Removing the extension can erase its settings.
 
 ### Your first capture
 
-The walkthrough opens on a fresh install. Select **English** in the upper right. After an upgrade, use **新手引导** at the bottom of the popup to practice on the current site. **All sites** takes you back to the covers.
+The updated walkthrough opens once on installation or upgrade to 1.7.0. Select **English** in the upper right. To replay it, use **新手引导** at the bottom of the popup to practice on the current site. **All sites** takes you back to the covers.
 
 1. **Choose a site**. Select a cover. The four steps stay visible across the top. Click a completed step to go back.
-2. **Practice**. Play a clip on Douyin or X, browse a Xiaohongshu gallery, capture a frame on Bilibili or hover over a Pin. The simulation uses sample photos and never downloads files or changes your library.
+2. **Practice**. Try the frame picker on Douyin or Xiaohongshu, play a clip on X, capture a frame on Bilibili or hover over a Pin. The simulation uses sample photos and never downloads files or changes your library.
 3. **Destination**. Pick an Eagle folder or grant access to a dedicated local media folder. Keep it separate from the extension folder. Confirming saves that site’s destination.
 4. **First capture**. Open a real post. For example, play a Bilibili video outside fullscreen and click **收当前帧** beside the title. Return to the guide to see the result, or open **任务中心** to check the source and destination.
 
@@ -157,7 +158,7 @@ If the manifest is missing, select the inner **浏览器扩展** folder containi
 
 Open **视频画质** to set the preferred short edge. The highest known rendition within the target wins. If every known rendition exceeds it, the smallest is preferred. Unknown sizes use available sources. The extension does not upscale video. Set image quality in the same panel, or on the main screen for Pinterest.
 
-Use **Alt + Shift** (Mac **Option + Shift**) with **V** for video, **S** for an image or cover and **F** for a frame on Bilibili or Pinterest. Hover over the desired work first. Shortcuts pause while typing. Check or remap them under **快捷键**. Progress is per file or track. Retry under **任务中心**, or reopen the post if the session expired. **采集诊断 → 复制报告** copies only the displayed diagnostic fields.
+Use **Alt + Shift** (Mac **Option + Shift**) with **V** for video, **S** for an image or cover and **F** for a frame on Douyin, Xiaohongshu, Bilibili or Pinterest. Hover over the desired work first. Shortcuts pause while typing. Check or remap them under **快捷键**. Progress is per file or track. Retry under **任务中心**, or reopen the post if the session expired. **采集诊断 → 复制报告** copies only the displayed diagnostic fields.
 
 ### Limits and privacy
 
@@ -168,11 +169,11 @@ Settings and the latest 40 jobs stay in the browser. Retry URLs use session stor
 <a id="updates-en"></a>
 ### In-extension updates
 
-**1.4.1–1.5.1** can update directly to 1.6.0. Select **更新 → 检查更新 → 立即更新** (Updates → Check for updates → Update now). Keep the current extension installed. Let Shizhen download `shizhen-update.json` automatically.
+**1.4.1–1.6.0** can update directly to 1.7.0. Select **更新 → 检查更新 → 立即更新** (Updates → Check for updates → Update now). Keep the current extension installed. Let Shizhen download `shizhen-update.json` automatically.
 
 Shizhen checks GitHub once per normal browser profile startup. Opening another tab, window or popup does not run another check. An **↑** badge means a stable release is available. You can also check manually under **更新 → 检查更新**.
 
-On first use, select the **浏览器扩展** directory your browser actually loads and grant editing access. This is separate from your media folder. Once verified, the unpacked extension updates in place and reloads with its settings intact. Keep the browser open until the version reads **1.6.0**, then refresh any open posts. If the browser retains permission, subsequent updates take one click. Startup checks alone never write extension files.
+On first use, select the **浏览器扩展** directory your browser actually loads and grant editing access. This is separate from your media folder. Once verified, the unpacked extension updates in place and reloads with its settings intact. Keep the browser open until the version reads **1.7.0**, then refresh any open posts. If the browser retains permission, subsequent updates take one click. Startup checks alone never write extension files.
 
 If GitHub rate-limits a check, wait until the displayed retry time or use the ZIP from Releases. Shizhen keeps the last successful result and hides the install button if no signed package is available.
 
@@ -180,6 +181,12 @@ No updater app is required. For **1.4.0 or earlier**, copy the new files from **
 
 <a id="changelog"></a>
 ## 更新日志 · Changelog
+
+### 1.7.0　视频选帧 / Frame picker
+
+- 抖音、小红书视频支持从当前和前后共最多 7 张画面中选择一张。按左右键比较，按 Esc 取消。
+- 首次安装和老用户升级均自动打开一次新版教程。练习不会写入素材库，原保存设置保留。
+- Pick one of up to seven frames on Douyin and Xiaohongshu. The updated guide opens once for new and existing users. Practice without saving files.
 
 ### 1.6.0　从平台封面到第一次采集
 
@@ -231,7 +238,7 @@ No updater app is required. For **1.4.0 or earlier**, copy the new files from **
 
 - **画质分开设置**　抖音、小红书、X 和 B 站可分别设置视频与图片偏好。视频提供最高可用和 360p 至 2160p 六档优先级，抖音、小红书和 B 站还可跟随页面。打开 B 站或 X 视频的画质菜单，可查看识别到的版本，信息充分时显示编码和估算大小。Pinterest 保留完整 MP4 和图片选项。
 - **下载进度**　任务中心显示当前阶段、已读字节和平均速度。已知总大小时显示百分比，速度稳定后估算剩余时间。B 站视频、音频和合并分开显示。交给 Eagle 或浏览器后的最终结果请到对应位置查看。
-- **快捷键**　默认按 Alt + Shift + V 收视频，S 收图片或封面，F 收当前帧。三组都使用 Alt + Shift，Mac 使用 ⌥ + ⇧。当前帧支持 B 站和 Pinterest。弹窗底部可查看实际绑定并重新分配。
+- **快捷键**　默认按 Alt + Shift + V 收视频，S 收图片或封面，F 收当前帧。三组都使用 Alt + Shift，Mac 使用 ⌥ + ⇧。当前帧支持抖音、小红书、B 站和 Pinterest。弹窗底部可查看实际绑定并重新分配。
 - **失败重试**　网络连接失败或部分临时服务器错误会自动重试读取一次。任务中心支持单项续采，有两个以上符合条件的失败任务时可确认后批量重试。跳过已完成项，不自动重复写入。
 - **诊断和界面**　检查页面控件、保存位置、快捷键和近期失败类别。复制报告时不包含标题、账号、路径或链接。优化画质面板、进度条、按压和完成反馈，适配深色、窄窗口及减弱动态效果。
 - **原位升级**　1.4.1 至 1.4.5 可在「更新」中检查并安装。手动升级请覆盖原先加载的「浏览器扩展」目录并重新加载，保留设置。无需新增权限或更新助手。
